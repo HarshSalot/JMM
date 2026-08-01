@@ -42,13 +42,21 @@ export default async function ProfilesPage({
               Add, review and edit matchmaking profiles.
             </p>
           </div>
+        <div className="flex flex-wrap gap-3">
+  <Link
+    href="/matches"
+    className="rounded-lg border border-emerald-700 bg-white px-5 py-2.5 text-center font-semibold text-emerald-700 hover:bg-emerald-50"
+  >
+    Find matches
+  </Link>
 
-          <Link
-            href="/profiles/new"
-            className="rounded-lg bg-emerald-700 px-5 py-2.5 text-center font-semibold text-white hover:bg-emerald-800"
-          >
-            Add profile
-          </Link>
+  <Link
+    href="/profiles/new"
+    className="rounded-lg bg-emerald-700 px-5 py-2.5 text-center font-semibold text-white hover:bg-emerald-800"
+  >
+    Add profile
+  </Link>
+</div>
         </div>
 
         {message && (
