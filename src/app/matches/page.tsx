@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-
+import { SendRecommendationForm } from "./send-recommendation-form";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import {
   calculateAge,
@@ -18,13 +18,16 @@ export const dynamic = "force-dynamic";
 type PageProps = {
   searchParams: Promise<{
     personId?: string;
+    message?: string;
+    error?: string;
   }>;
 };
 
 export default async function MatchesPage({
   searchParams,
 }: PageProps) {
-  const { personId } = await searchParams;
+ const { personId, message, error } =
+  await searchParams;
 
   const [profilesResult, preferencesResult] =
     await Promise.all([
@@ -45,6 +48,18 @@ export default async function MatchesPage({
 
   const databaseError =
     profilesResult.error ?? preferencesResult.error;
+
+  {message && (
+  <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
+    {message}
+  </div>
+)}
+
+{error && (
+  <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
+    WhatsApp error: {error}
+  </div>
+)}
 
   const profiles =
     (profilesResult.data ?? []) as MatchPerson[];
@@ -234,8 +249,26 @@ export default async function MatchesPage({
                     </div>
 
                     <div className="border-t border-slate-200 bg-slate-50 px-6 py-4 text-sm text-slate-600">
-                      WhatsApp contact details remain hidden. Sending
-                      recommendations will be added on Day 5.
+                       <div className="border-t border-slate-200 bg-slate-50 px-6 py-4">
+  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p className="font-semibold text-slate-900">
+        Send through WhatsApp
+      </p>
+
+      <p className="mt-1 text-sm text-slate-600">
+        Contact information remains hidden from the candidate
+        summary.
+      </p>
+    </div>
+
+    <SendRecommendationForm
+      selectedPersonId={selectedPerson.id}
+      selectedPersonName={selectedPerson.full_name}
+      candidateId={match.candidate.id}
+    />
+  </div>
+</div>
                     </div>
                   </article>
                 ))}
