@@ -1,3 +1,4 @@
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -125,22 +126,128 @@ export async function sendRecommendation(
     );
   }
 
-  let messageId: string;
+  const selectedCandidate = selectedMatch.candidate;
+
+  // Validate recipient WhatsApp number.
+  if (!selectedPerson.whatsapp_number) {
+    redirect(
+      `${matchesPage}&error=${encodeURIComponent(
+        "The recipient WhatsApp number is missing."
+      )}`
+    );
+  }
+
+  // STEP 5A: Check whether this candidate
+  // was already sent within the last 7 days.
+
+  const sevenDaysAgo = new Date(
+    Date.now() - 7 * 24 * 60 * 60 * 1000
+  ).toISOString();
+
+  const {
+    data: recentSend,
+    error: recentSendError,
+  } = await supabaseAdmin
+    .from("whatsapp_message_logs")
+    .select("id, created_at")
+    .eq("recipient_person_id", selectedPerson.id)
+    .eq("candidate_person_id", selectedCandidate.id)
+    .eq("status", "sent")
+    .gte("created_at", sevenDaysAgo)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (recentSendError) {
+    redirect(
+      `${matchesPage}&error=${encodeURIComponent(
+        `Could not check message history: ${recentSendError.message}`
+      )}`
+    );
+  }
+
+  if (recentSend) {
+    redirect(
+      `${matchesPage}&error=${encodeURIComponent(
+        "This candidate was already sent to this person within the last 7 days."
+      )}`
+    );
+  }
+
+  // STEP 5B: Validate and partially mask phone number.
+
+  const phoneDigits =
+    selectedPerson.whatsapp_number.replace(/\D/g, "");
+
+  const phoneLast4 = phoneDigits.slice(-4);
+
+  if (phoneLast4.length !== 4) {
+    redirect(
+      `${matchesPage}&error=${encodeURIComponent(
+        "The recipient WhatsApp number is invalid."
+      )}`
+    );
+  }
+
+  // STEP 5C: Create pending message log.
+
+  const templateName =
+    process.env.WHATSAPP_TEMPLATE_NAME ??
+    "jain_match_recommendation";
+
+  const {
+    data: messageLog,
+    error: messageLogError,
+  } = await supabaseAdmin
+    .from("whatsapp_message_logs")
+    .insert({
+      recipient_person_id: selectedPerson.id,
+      candidate_person_id: selectedCandidate.id,
+      match_score: selectedMatch.score,
+      status: "pending",
+      template_name: templateName,
+      recipient_phone_last4: phoneLast4,
+    })
+    .select("id")
+    .single();
+
+  if (messageLogError || !messageLog) {
+    redirect(
+      `${matchesPage}&error=${encodeURIComponent(
+        `Could not create message log: ${
+          messageLogError?.message ?? "Unknown database error"
+        }`
+      )}`
+    );
+  }
+
+  // STEP 5D: Send WhatsApp recommendation.
+
+  let metaMessageId: string;
 
   try {
-    const result = await sendMatchRecommendation({
+    const sendResult = await sendMatchRecommendation({
       recipientPhone: selectedPerson.whatsapp_number,
       recipientName: selectedPerson.full_name,
-      candidate: selectedMatch.candidate,
+      candidate: selectedCandidate,
       score: selectedMatch.score,
     });
 
-    messageId = result.messageId;
+    metaMessageId = sendResult.messageId;
+
   } catch (error) {
     const errorMessage =
       error instanceof Error
         ? error.message
-        : "WhatsApp sending failed.";
+        : "Unknown WhatsApp API error";
+
+    await supabaseAdmin
+      .from("whatsapp_message_logs")
+      .update({
+        status: "failed",
+        error_message: errorMessage.slice(0, 1000),
+      })
+      .eq("id", messageLog.id);
 
     redirect(
       `${matchesPage}&error=${encodeURIComponent(
@@ -149,12 +256,37 @@ export async function sendRecommendation(
     );
   }
 
+  // STEP 5E: Update log after successful API response.
+
+  const { error: updateLogError } =
+    await supabaseAdmin
+      .from("whatsapp_message_logs")
+      .update({
+        status: "sent",
+        meta_message_id: metaMessageId,
+        sent_at: new Date().toISOString(),
+        error_message: null,
+      })
+      .eq("id", messageLog.id);
+
+  if (updateLogError) {
+    redirect(
+      `${matchesPage}&error=${encodeURIComponent(
+        "WhatsApp accepted the message, but the message log could not be updated. Do not resend it."
+      )}`
+    );
+  }
+
+  // Refresh matches page.
+
   revalidatePath("/matches");
 
+  // STEP 5F: Success message.
+
   const shortMessageId =
-    messageId.length > 12
-      ? messageId.slice(-12)
-      : messageId;
+    metaMessageId.length > 12
+      ? metaMessageId.slice(-12)
+      : metaMessageId;
 
   redirect(
     `${matchesPage}&message=${encodeURIComponent(

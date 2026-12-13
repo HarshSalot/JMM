@@ -114,6 +114,13 @@ export default async function MatchesPage({
             ← Profile management
           </Link>
 
+          <Link
+  href="/messages"
+  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
+>
+  Message history
+</Link>
+
           <h1 className="mt-3 text-3xl font-bold text-slate-900">
             Mutual matching
           </h1>
