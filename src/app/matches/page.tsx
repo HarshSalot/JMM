@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SendRecommendationForm } from "./send-recommendation-form";
+import { SendMutualIntroductionForm } from "./send-mutual-introduction-form";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import {
   calculateAge,
@@ -119,6 +120,13 @@ export default async function MatchesPage({
   className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
 >
   Message history
+</Link>
+
+<Link
+  href="/introductions"
+  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
+>
+  Introductions
 </Link>
 
           <h1 className="mt-3 text-3xl font-bold text-slate-900">
@@ -274,6 +282,12 @@ export default async function MatchesPage({
       selectedPersonName={selectedPerson.full_name}
       candidateId={match.candidate.id}
     />
+
+    <SendMutualIntroductionForm
+  personAId={selectedPerson.id}
+  personBId={match.candidate.id}
+  matchScore={match.score}
+/>
   </div>
 </div>
                     </div>

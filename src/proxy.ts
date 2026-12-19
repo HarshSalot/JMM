@@ -11,6 +11,13 @@ function unauthorizedResponse() {
 }
 
 export function proxy(request: NextRequest) {
+    if (
+  request.nextUrl.pathname ===
+  "/api/whatsapp/webhook"
+) {
+  return NextResponse.next();
+}
+
   const expectedUsername = process.env.ADMIN_USERNAME;
   const expectedPassword = process.env.ADMIN_PASSWORD;
 
