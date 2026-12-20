@@ -61,6 +61,18 @@ function normalizePhone(phone: string) {
   return phone.replace(/\D/g, "");
 }
 
+function logIgnoredReply(
+  reason: string,
+  metaMessageId?: string,
+  introductionId?: string,
+) {
+  console.warn("WhatsApp consent reply ignored:", {
+    reason,
+    metaMessageId,
+    introductionId,
+  });
+}
+
 function parseConsentPayload(payload: string) {
   const match =
     /^JM1:([0-9a-f-]{36}):(a|b):(yes|no)$/i.exec(
@@ -132,12 +144,17 @@ async function processConsentReply(
     message.interactive?.button_reply?.id;
 
   if (!metaMessageId || !senderPhone || !buttonPayload) {
+    logIgnoredReply(
+      "Missing message ID, sender, or button payload",
+      metaMessageId,
+    );
     return;
   }
 
   const parsed = parseConsentPayload(buttonPayload);
 
   if (!parsed) {
+    logIgnoredReply("Unrecognized consent button payload", metaMessageId);
     return;
   }
 
@@ -158,13 +175,27 @@ async function processConsentReply(
     .eq("id", parsed.introductionId)
     .maybeSingle();
 
-  if (error || !data) {
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    logIgnoredReply(
+      "Introduction not found",
+      metaMessageId,
+      parsed.introductionId,
+    );
     return;
   }
 
   const introduction = data as Introduction;
 
   if (introduction.status !== "pending") {
+    logIgnoredReply(
+      `Introduction status is ${introduction.status}`,
+      metaMessageId,
+      introduction.id,
+    );
     return;
   }
 
@@ -180,6 +211,11 @@ async function processConsentReply(
       .eq("id", introduction.id)
       .eq("status", "pending");
 
+    logIgnoredReply(
+      "Introduction has expired",
+      metaMessageId,
+      introduction.id,
+    );
     return;
   }
 
@@ -188,13 +224,23 @@ async function processConsentReply(
       ? introduction.person_a_id
       : introduction.person_b_id;
 
-  const { data: senderPerson } = await supabaseAdmin
-    .from("persons")
-    .select("id, full_name, whatsapp_number")
-    .eq("id", expectedPersonId)
-    .maybeSingle();
+  const { data: senderPerson, error: senderPersonError } =
+    await supabaseAdmin
+      .from("persons")
+      .select("id, full_name, whatsapp_number")
+      .eq("id", expectedPersonId)
+      .maybeSingle();
+
+  if (senderPersonError) {
+    throw new Error(senderPersonError.message);
+  }
 
   if (!senderPerson) {
+    logIgnoredReply(
+      "Expected person not found",
+      metaMessageId,
+      introduction.id,
+    );
     return;
   }
 
@@ -202,6 +248,11 @@ async function processConsentReply(
     normalizePhone(senderPerson.whatsapp_number) !==
     normalizePhone(senderPhone)
   ) {
+    logIgnoredReply(
+      `Sender phone does not match party ${parsed.party}`,
+      metaMessageId,
+      introduction.id,
+    );
     return;
   }
 
@@ -217,10 +268,13 @@ async function processConsentReply(
     });
 
   if (eventError?.code === "23505") {
-    return;
+      console.warn("Duplicate WhatsApp consent event:", {
+        metaMessageId,
+        introductionId: introduction.id,
+      });
   }
 
-  if (eventError) {
+    if (eventError && eventError.code !== "23505") {
     throw new Error(eventError.message);
   }
 
@@ -243,37 +297,56 @@ async function processConsentReply(
             : {}),
         };
 
-  const { error: responseUpdateError } =
+  const {
+    data: updatedResponse,
+    error: responseUpdateError,
+  } =
     await supabaseAdmin
       .from("match_introductions")
       .update(responseUpdate)
       .eq("id", introduction.id)
-      .eq("status", "pending");
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
 
   if (responseUpdateError) {
     throw new Error(responseUpdateError.message);
+  }
+
+  if (!updatedResponse) {
+    logIgnoredReply(
+      "Introduction stopped being pending before response update",
+      metaMessageId,
+      introduction.id,
+    );
+    return;
   }
 
   if (parsed.response === "no") {
     return;
   }
 
-  const { data: refreshed } = await supabaseAdmin
-    .from("match_introductions")
-    .select(
-      `
-        id,
-        person_a_id,
-        person_b_id,
-        match_score,
-        status,
-        person_a_response,
-        person_b_response,
-        expires_at
-      `,
-    )
-    .eq("id", introduction.id)
-    .maybeSingle();
+  const { data: refreshed, error: refreshedError } =
+    await supabaseAdmin
+      .from("match_introductions")
+      .select(
+        `
+          id,
+          person_a_id,
+          person_b_id,
+          match_score,
+          status,
+          person_a_response,
+          person_b_response,
+          expires_at
+        `,
+      )
+      .eq("id", introduction.id)
+      .maybeSingle();
+
+  if (refreshedError) {
+    throw new Error(refreshedError.message);
+  }
 
   if (
     !refreshed ||

@@ -50,18 +50,6 @@ export default async function MatchesPage({
   const databaseError =
     profilesResult.error ?? preferencesResult.error;
 
-  {message && (
-  <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
-    {message}
-  </div>
-)}
-
-{error && (
-  <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-    WhatsApp error: {error}
-  </div>
-)}
-
   const profiles =
     (profilesResult.data ?? []) as MatchPerson[];
 
@@ -137,6 +125,18 @@ export default async function MatchesPage({
             Select a person to find candidates where both
             profiles satisfy each other&apos;s requirements.
           </p>
+
+          {message && (
+            <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
+              {message}
+            </div>
+          )}
+
+          {error && (
+            <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
+              {error}
+            </div>
+          )}
 
           {databaseError && (
             <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">

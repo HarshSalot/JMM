@@ -9,13 +9,13 @@ type Person = {
   profile_code: string;
   full_name: string;
   date_of_birth: string;
-  education: string;
+  education_detail: string;
   job_title: string;
   city: string;
   country: string;
   diet: string;
   whatsapp_number: string;
-  is_active: boolean;
+  active: boolean;
 };
 
 function getAge(dateOfBirth: string) {
@@ -61,7 +61,8 @@ export async function createMutualIntroduction(
 ) {
   void formData;
 
-  const returnUrl = `/matches?person=${personAId}`;
+  const returnUrl =
+    `/matches?personId=${encodeURIComponent(personAId)}`;
 
   if (personAId === personBId) {
     redirect(
@@ -93,13 +94,13 @@ export async function createMutualIntroduction(
         profile_code,
         full_name,
         date_of_birth,
-        education,
+        education_detail,
         job_title,
         city,
         country,
         diet,
         whatsapp_number,
-        is_active
+        active
       `,
     )
     .in("id", [personAId, personBId]);
@@ -124,7 +125,7 @@ export async function createMutualIntroduction(
     );
   }
 
-  if (!personA.is_active || !personB.is_active) {
+  if (!personA.active || !personB.active) {
     redirect(
       `${returnUrl}&error=${encodeURIComponent(
         "Both profiles must be active.",
@@ -165,7 +166,7 @@ export async function createMutualIntroduction(
       candidateName: personB.full_name,
       candidateProfileCode: personB.profile_code,
       candidateAge: getAge(personB.date_of_birth),
-      candidateEducation: personB.education,
+      candidateEducation: personB.education_detail,
       candidateJob: personB.job_title,
       candidateLocation: `${personB.city}, ${personB.country}`,
       candidateDiet: personB.diet,
@@ -180,7 +181,7 @@ export async function createMutualIntroduction(
       candidateName: personA.full_name,
       candidateProfileCode: personA.profile_code,
       candidateAge: getAge(personA.date_of_birth),
-      candidateEducation: personA.education,
+      candidateEducation: personA.education_detail,
       candidateJob: personA.job_title,
       candidateLocation: `${personA.city}, ${personA.country}`,
       candidateDiet: personA.diet,
@@ -290,7 +291,7 @@ export async function createMutualIntroduction(
   }
 
   redirect(
-    `${returnUrl}&success=${encodeURIComponent(
+    `${returnUrl}&message=${encodeURIComponent(
       "Consent requests were sent to both people.",
     )}`,
   );
