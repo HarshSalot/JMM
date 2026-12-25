@@ -292,7 +292,61 @@ type SendConsentRequestInput = {
   matchScore: number;
   introductionId: string;
   party: "a" | "b";
+  /**
+   * Raw one-time token for the recipient's private candidate biodata
+   * page. Passed only to the URL button; only its SHA-256 hash is stored.
+   */
+  biodataToken?: string | null;
 };
+
+function buttonIndexFromEnv(
+  name: string,
+  fallback?: string
+): string {
+  const raw = process.env[name]?.trim() || fallback || "";
+
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(
+      `${name} must be a zero-based WhatsApp template button index.`
+    );
+  }
+
+  return raw;
+}
+
+export function consentYesButtonIndex(): string {
+  return buttonIndexFromEnv(
+    "WHATSAPP_CONSENT_YES_BUTTON_INDEX",
+    "0"
+  );
+}
+
+export function consentNoButtonIndex(): string {
+  return buttonIndexFromEnv(
+    "WHATSAPP_CONSENT_NO_BUTTON_INDEX",
+    "1"
+  );
+}
+
+/**
+ * Returns the URL-button index when the biodata link button is enabled.
+ * Leave WHATSAPP_CONSENT_BIODATA_BUTTON_INDEX unset until Meta has
+ * approved the updated consent template, so existing sends keep using
+ * the original two-button template.
+ */
+export function consentBiodataButtonIndex(): string | null {
+  const raw =
+    process.env.WHATSAPP_CONSENT_BIODATA_BUTTON_INDEX?.trim();
+
+  if (!raw) {
+    return null;
+  }
+
+  return buttonIndexFromEnv(
+    "WHATSAPP_CONSENT_BIODATA_BUTTON_INDEX",
+    raw
+  );
+}
 
 export async function sendConsentRequest(
   input: SendConsentRequestInput,
@@ -307,62 +361,95 @@ export async function sendConsentRequest(
   const noPayload =
     `JM1:${input.introductionId}:${input.party}:no`;
 
+  const yesButtonIndex = consentYesButtonIndex();
+  const noButtonIndex = consentNoButtonIndex();
+  const biodataButtonIndex = consentBiodataButtonIndex();
+  const biodataToken = input.biodataToken?.trim() || null;
+
+  if (biodataButtonIndex && !biodataToken) {
+    throw new Error(
+      "The WhatsApp biodata URL button is enabled, but no biodata token was provided."
+    );
+  }
+
+  if (!biodataButtonIndex && biodataToken) {
+    throw new Error(
+      "A biodata token was provided, but WHATSAPP_CONSENT_BIODATA_BUTTON_INDEX is not configured."
+    );
+  }
+
+  const components: Day8TemplateComponent[] = [
+    {
+      type: "body",
+      parameters: [
+        { type: "text", text: input.recipientName },
+        { type: "text", text: input.candidateName },
+        {
+          type: "text",
+          text: input.candidateProfileCode,
+        },
+        {
+          type: "text",
+          text: String(input.candidateAge),
+        },
+        {
+          type: "text",
+          text: input.candidateEducation,
+        },
+        { type: "text", text: input.candidateJob },
+        {
+          type: "text",
+          text: input.candidateLocation,
+        },
+        { type: "text", text: input.candidateDiet },
+        {
+          type: "text",
+          text: String(input.matchScore),
+        },
+      ],
+    },
+    {
+      type: "button",
+      sub_type: "quick_reply",
+      index: yesButtonIndex,
+      parameters: [
+        {
+          type: "payload",
+          payload: yesPayload,
+        },
+      ],
+    },
+    {
+      type: "button",
+      sub_type: "quick_reply",
+      index: noButtonIndex,
+      parameters: [
+        {
+          type: "payload",
+          payload: noPayload,
+        },
+      ],
+    },
+  ];
+
+  if (biodataButtonIndex && biodataToken) {
+    components.push({
+      type: "button",
+      sub_type: "url",
+      index: biodataButtonIndex,
+      parameters: [
+        {
+          type: "text",
+          text: biodataToken,
+        },
+      ],
+    });
+  }
+
   return sendDay8Template(
     input.recipientPhone,
     templateName,
-    [
-      {
-        type: "body",
-        parameters: [
-          { type: "text", text: input.recipientName },
-          { type: "text", text: input.candidateName },
-          {
-            type: "text",
-            text: input.candidateProfileCode,
-          },
-          {
-            type: "text",
-            text: String(input.candidateAge),
-          },
-          {
-            type: "text",
-            text: input.candidateEducation,
-          },
-          { type: "text", text: input.candidateJob },
-          {
-            type: "text",
-            text: input.candidateLocation,
-          },
-          { type: "text", text: input.candidateDiet },
-          {
-            type: "text",
-            text: String(input.matchScore),
-          },
-        ],
-      },
-      {
-        type: "button",
-        sub_type: "quick_reply",
-        index: "0",
-        parameters: [
-          {
-            type: "payload",
-            payload: yesPayload,
-          },
-        ],
-      },
-      {
-        type: "button",
-        sub_type: "quick_reply",
-        index: "1",
-        parameters: [
-          {
-            type: "payload",
-            payload: noPayload,
-          },
-        ],
-      },
-    ],
+    components
   );
 }
 

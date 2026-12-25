@@ -10,13 +10,28 @@ function unauthorizedResponse() {
   });
 }
 
-export function proxy(request: NextRequest) {
-    if (
-  request.nextUrl.pathname ===
-  "/api/whatsapp/webhook"
-) {
-  return NextResponse.next();
+const PUBLIC_MACHINE_PATHS = new Set([
+  "/api/whatsapp/webhook",
+  "/api/cron/weekly-matches",
+  "/api/cron/maintenance",
+]);
+
+function isPublicBiodataPath(pathname: string) {
+  // The page itself validates the token hash and expiry. It must be
+  // reachable from a WhatsApp link without administrator credentials.
+  return /^\/match\/[^/]+\/?$/.test(pathname);
 }
+
+export function proxy(request: NextRequest) {
+  if (
+    PUBLIC_MACHINE_PATHS.has(request.nextUrl.pathname) ||
+    isPublicBiodataPath(request.nextUrl.pathname)
+  ) {
+    // These routes validate their own credentials (Meta signature,
+    // Cron Bearer secret, or a private biodata token) before doing
+    // any work.
+    return NextResponse.next();
+  }
 
   const expectedUsername = process.env.ADMIN_USERNAME;
   const expectedPassword = process.env.ADMIN_PASSWORD;

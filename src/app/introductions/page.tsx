@@ -1,7 +1,17 @@
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { retryConsent, retryContactShare } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+const MAX_RETRIES = 3;
+
+type PageProps = {
+  searchParams: Promise<{
+    message?: string;
+    error?: string;
+  }>;
+};
 
 type Introduction = {
   id: string;
@@ -9,11 +19,19 @@ type Introduction = {
   person_b_id: string;
   match_score: number;
   status: string;
+  source: string;
   person_a_response: string;
   person_b_response: string;
+  person_a_message_id: string | null;
+  person_b_message_id: string | null;
+  person_a_contact_message_id: string | null;
+  person_b_contact_message_id: string | null;
   contacts_shared_at: string | null;
   send_error: string | null;
   contact_share_error: string | null;
+  consent_retry_count: number;
+  contact_retry_count: number;
+  last_retry_at: string | null;
   expires_at: string;
   created_at: string;
 };
@@ -36,7 +54,26 @@ function formatDate(value: string | null) {
   }).format(new Date(value));
 }
 
-export default async function IntroductionsPage() {
+function statusClass(status: string) {
+  switch (status) {
+    case "mutual_yes":
+      return "bg-emerald-100 text-emerald-800";
+    case "pending":
+      return "bg-blue-100 text-blue-800";
+    case "declined":
+      return "bg-red-100 text-red-800";
+    case "send_failed":
+      return "bg-amber-100 text-amber-800";
+    default:
+      return "bg-slate-200 text-slate-700";
+  }
+}
+
+export default async function IntroductionsPage({
+  searchParams,
+}: PageProps) {
+  const { message, error: pageError } = await searchParams;
+
   const [introductionsResult, peopleResult] =
     await Promise.all([
       supabaseAdmin
@@ -48,11 +85,19 @@ export default async function IntroductionsPage() {
             person_b_id,
             match_score,
             status,
+            source,
             person_a_response,
             person_b_response,
+            person_a_message_id,
+            person_b_message_id,
+            person_a_contact_message_id,
+            person_b_contact_message_id,
             contacts_shared_at,
             send_error,
             contact_share_error,
+            consent_retry_count,
+            contact_retry_count,
+            last_retry_at,
             expires_at,
             created_at
           `,
@@ -92,17 +137,46 @@ export default async function IntroductionsPage() {
             </h1>
 
             <p className="mt-2 text-slate-600">
-              Consent responses and contact-sharing status.
+              Consent responses, bounded retries, and contact-sharing
+              status.
             </p>
           </div>
 
-          <Link
-            href="/matches"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-white"
-          >
-            Back to matches
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/matches"
+              className="rounded-lg bg-slate-900 px-4 py-2 text-white"
+            >
+              Back to matches
+            </Link>
+
+            <Link
+              href="/messages"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
+            >
+              Message history
+            </Link>
+
+            <Link
+              href="/admin"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
+            >
+              Admin dashboard
+            </Link>
+          </div>
         </div>
+
+        {message && (
+          <div className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
+            {message}
+          </div>
+        )}
+
+        {pageError && (
+          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
+            {pageError}
+          </div>
+        )}
 
         {introductions.length === 0 ? (
           <div className="rounded-xl border bg-white p-8">
@@ -115,6 +189,9 @@ export default async function IntroductionsPage() {
                 <tr>
                   <th className="px-4 py-3 text-left">
                     Created
+                  </th>
+                  <th className="px-4 py-3 text-left">
+                    Source
                   </th>
                   <th className="px-4 py-3 text-left">
                     Person A
@@ -134,6 +211,9 @@ export default async function IntroductionsPage() {
                   <th className="px-4 py-3 text-left">
                     Details
                   </th>
+                  <th className="px-4 py-3 text-left">
+                    Recovery
+                  </th>
                 </tr>
               </thead>
 
@@ -151,10 +231,40 @@ export default async function IntroductionsPage() {
                     introduction.send_error ??
                     introduction.contact_share_error;
 
+                  const canRetryConsent =
+                    introduction.status === "send_failed" &&
+                    introduction.consent_retry_count <
+                      MAX_RETRIES;
+
+                  const canRetryContact =
+                    introduction.status === "mutual_yes" &&
+                    introduction.person_a_response === "yes" &&
+                    introduction.person_b_response === "yes" &&
+                    !introduction.contacts_shared_at &&
+                    introduction.contact_retry_count <
+                      MAX_RETRIES;
+
+                  const showRetryInfo =
+                    introduction.status === "send_failed" ||
+                    (introduction.status === "mutual_yes" &&
+                      !introduction.contacts_shared_at);
+
                   return (
-                    <tr key={introduction.id}>
+                    <tr key={introduction.id} className="align-top">
                       <td className="whitespace-nowrap px-4 py-4">
                         {formatDate(introduction.created_at)}
+                      </td>
+
+                      <td className="px-4 py-4">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                            introduction.source === "weekly"
+                              ? "bg-violet-100 text-violet-800"
+                              : "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {introduction.source ?? "manual"}
+                        </span>
                       </td>
 
                       <td className="px-4 py-4">
@@ -188,8 +298,14 @@ export default async function IntroductionsPage() {
                         </div>
                       </td>
 
-                      <td className="px-4 py-4 font-medium">
-                        {introduction.status}
+                      <td className="px-4 py-4">
+                        <span
+                          className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${statusClass(
+                            introduction.status,
+                          )}`}
+                        >
+                          {introduction.status}
+                        </span>
                       </td>
 
                       <td className="max-w-sm px-4 py-4">
@@ -210,6 +326,79 @@ export default async function IntroductionsPage() {
                             {formatDate(introduction.expires_at)}
                           </span>
                         )}
+
+                        {introduction.last_retry_at && (
+                          <div className="mt-1 text-xs text-slate-500">
+                            Last retry{" "}
+                            {formatDate(
+                              introduction.last_retry_at,
+                            )}
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-4">
+                        {canRetryConsent && (
+                          <form
+                            action={retryConsent.bind(
+                              null,
+                              introduction.id,
+                            )}
+                          >
+                            <button
+                              type="submit"
+                              className="whitespace-nowrap rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700"
+                            >
+                              Retry consent (
+                              {introduction.consent_retry_count}/
+                              {MAX_RETRIES})
+                            </button>
+
+                            <p className="mt-1 max-w-xs text-xs text-slate-500">
+                              Sends only the consent message that has no
+                              Meta message ID yet.
+                            </p>
+                          </form>
+                        )}
+
+                        {canRetryContact && (
+                          <form
+                            action={retryContactShare.bind(
+                              null,
+                              introduction.id,
+                            )}
+                          >
+                            <button
+                              type="submit"
+                              className="whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-600"
+                            >
+                              Retry contact share (
+                              {introduction.contact_retry_count}/
+                              {MAX_RETRIES})
+                            </button>
+
+                            <p className="mt-1 max-w-xs text-xs text-slate-500">
+                              Sends only the missing contact message after
+                              mutual Yes.
+                            </p>
+                          </form>
+                        )}
+
+                        {showRetryInfo &&
+                          !canRetryConsent &&
+                          !canRetryContact && (
+                            <span className="text-xs text-slate-500">
+                              {introduction.status ===
+                                "send_failed" &&
+                              introduction.consent_retry_count >=
+                                MAX_RETRIES
+                                ? "Consent retry limit reached."
+                                : introduction.contact_retry_count >=
+                                    MAX_RETRIES
+                                  ? "Contact retry limit reached."
+                                  : "No automatic retry available."}
+                            </span>
+                          )}
                       </td>
                     </tr>
                   );

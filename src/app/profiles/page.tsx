@@ -118,12 +118,21 @@ export default async function ProfilesPage({
                       </span>
                     </Cell>
                     <Cell>
-                      <Link
-                        href={`/profiles/${profile.id}/edit`}
-                        className="font-semibold text-emerald-700 hover:underline"
-                      >
-                        Edit
-                      </Link>
+                      <div className="flex items-center gap-4">
+                        <Link
+                          href={`/profiles/${profile.id}/edit`}
+                          className="font-semibold text-emerald-700 hover:underline"
+                        >
+                          Edit
+                        </Link>
+
+                        <Link
+                          href={`/profiles/${profile.id}/biodata`}
+                          className="font-semibold text-slate-700 hover:underline"
+                        >
+                          Biodata
+                        </Link>
+                      </div>
                     </Cell>
                   </tr>
                 ))}

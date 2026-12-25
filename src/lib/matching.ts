@@ -54,6 +54,82 @@ export type MutualMatch = {
   candidateAcceptsSelected: DirectionalEvaluation;
 };
 
+export type MutualPairCandidate<
+  T extends PersonWithPreference = PersonWithPreference
+> = {
+  personA: T;
+  personB: T;
+  score: number;
+};
+
+/**
+ * Evaluates every unordered pair of active profiles once and returns
+ * the pairs where both people accept each other. Results are ordered
+ * deterministically by score (highest first) and then profile codes.
+ */
+export function findMutualPairCandidates<
+  T extends PersonWithPreference
+>(people: T[]): MutualPairCandidate<T>[] {
+  const orderedPeople = [...people]
+    .filter((person) => person.active)
+    .sort((first, second) =>
+      first.profile_code.localeCompare(second.profile_code)
+    );
+
+  const pairs: MutualPairCandidate<T>[] = [];
+
+  for (
+    let firstIndex = 0;
+    firstIndex < orderedPeople.length;
+    firstIndex += 1
+  ) {
+    const firstPerson = orderedPeople[firstIndex];
+
+    for (
+      let secondIndex = firstIndex + 1;
+      secondIndex < orderedPeople.length;
+      secondIndex += 1
+    ) {
+      const secondPerson = orderedPeople[secondIndex];
+
+      const firstAcceptsSecond = evaluateProfile(
+        secondPerson,
+        firstPerson.preferences
+      );
+
+      if (!firstAcceptsSecond.passed) {
+        continue;
+      }
+
+      const secondAcceptsFirst = evaluateProfile(
+        firstPerson,
+        secondPerson.preferences
+      );
+
+      if (!secondAcceptsFirst.passed) {
+        continue;
+      }
+
+      pairs.push({
+        personA: firstPerson,
+        personB: secondPerson,
+        score: calculateMatchScore(firstPerson, secondPerson),
+      });
+    }
+  }
+
+  return pairs.sort(
+    (first, second) =>
+      second.score - first.score ||
+      first.personA.profile_code.localeCompare(
+        second.personA.profile_code
+      ) ||
+      first.personB.profile_code.localeCompare(
+        second.personB.profile_code
+      )
+  );
+}
+
 export function findMutualMatches(
   selectedPerson: PersonWithPreference,
   allPeople: PersonWithPreference[]

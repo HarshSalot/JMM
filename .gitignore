@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local project notes and build guide (not deployed)
+/docs/
+/jain-match-demo-10-day-build-guide.pdf

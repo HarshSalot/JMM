@@ -54,12 +54,21 @@ export default async function EditProfilePage({
   return (
     <main className="min-h-screen bg-slate-100 p-6 md:p-10">
       <section className="mx-auto max-w-5xl">
-        <Link
-          href="/profiles"
-          className="text-sm font-medium text-emerald-700 hover:underline"
-        >
-          ← Profile management
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/profiles"
+            className="text-sm font-medium text-emerald-700 hover:underline"
+          >
+            ← Profile management
+          </Link>
+
+          <Link
+            href={`/profiles/${id}/biodata`}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Edit biodata &amp; photo
+          </Link>
+        </div>
 
         <h1 className="mt-3 text-3xl font-bold text-slate-900">
           Edit {profile.full_name}

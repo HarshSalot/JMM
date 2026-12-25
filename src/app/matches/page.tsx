@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { SendRecommendationForm } from "./send-recommendation-form";
 import { SendMutualIntroductionForm } from "./send-mutual-introduction-form";
 import { supabaseAdmin } from "@/lib/supabase-admin";
@@ -115,6 +114,20 @@ export default async function MatchesPage({
   className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
 >
   Introductions
+</Link>
+
+<Link
+  href="/weekly-runs"
+  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
+>
+  Weekly runs
+</Link>
+
+<Link
+  href="/admin"
+  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
+>
+  Admin dashboard
 </Link>
 
           <h1 className="mt-3 text-3xl font-bold text-slate-900">

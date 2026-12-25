@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/weekly-matches",
+      "schedule": "0 5 * * 0"
+    },
+    {
+      "path": "/api/cron/maintenance",
+      "schedule": "30 4 * * *"
+    }
+  ]
+}
