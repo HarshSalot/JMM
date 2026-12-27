@@ -330,9 +330,9 @@ export function consentNoButtonIndex(): string {
 
 /**
  * Returns the URL-button index when the biodata link button is enabled.
- * Leave WHATSAPP_CONSENT_BIODATA_BUTTON_INDEX unset until Meta has
- * approved the updated consent template, so existing sends keep using
- * the original two-button template.
+ * Unset disables the URL button and sends only the two quick replies.
+ * Set it to the approved template's URL button index (2 for
+ * jain_match_intro_consent) to attach per-recipient biodata links.
  */
 export function consentBiodataButtonIndex(): string | null {
   const raw =
