@@ -279,6 +279,130 @@ async function sendDay8Template(
   };
 }
 
+export const ON_DEMAND_SEARCH_PAYLOAD = "JM2:search";
+export const ON_DEMAND_HELP_PAYLOAD = "JM2:help";
+
+async function sendWhatsAppPayload(
+  payload: Record<string, unknown>,
+) {
+  const apiVersion =
+    process.env.WHATSAPP_GRAPH_API_VERSION ?? "v25.0";
+
+  const phoneNumberId =
+    process.env.WHATSAPP_PHONE_NUMBER_ID;
+
+  const accessToken =
+    process.env.WHATSAPP_ACCESS_TOKEN;
+
+  if (!phoneNumberId || !accessToken) {
+    throw new Error(
+      "WhatsApp phone number ID or access token is missing.",
+    );
+  }
+
+  const response = await fetch(
+    `https://graph.facebook.com/${apiVersion}/${phoneNumberId}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    },
+  );
+
+  const result =
+    (await response.json()) as MetaTemplateResponse;
+
+  if (!response.ok) {
+    const code = result.error?.code
+      ? ` Meta error code: ${result.error.code}.`
+      : "";
+
+    throw new Error(
+      `${result.error?.message ?? `WhatsApp API returned HTTP ${response.status}.`}${code}`,
+    );
+  }
+
+  const messageId = result.messages?.[0]?.id;
+
+  if (!messageId) {
+    throw new Error(
+      "WhatsApp accepted the message but returned no message ID.",
+    );
+  }
+
+  return { messageId };
+}
+
+export async function sendServiceText({
+  recipientPhone,
+  body,
+}: {
+  recipientPhone: string;
+  body: string;
+}) {
+  const normalizedPhone =
+    normalizePhoneNumber(recipientPhone);
+
+  return sendWhatsAppPayload({
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to: normalizedPhone,
+    type: "text",
+    text: {
+      preview_url: false,
+      body,
+    },
+  });
+}
+
+export async function sendOnDemandMenu({
+  recipientPhone,
+  recipientName,
+}: {
+  recipientPhone: string;
+  recipientName: string;
+}) {
+  const normalizedPhone =
+    normalizePhoneNumber(recipientPhone);
+
+  return sendWhatsAppPayload({
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to: normalizedPhone,
+    type: "interactive",
+    interactive: {
+      type: "button",
+      body: {
+        text:
+          `Hi ${firstName(recipientName)}, what would you like to do?\n\n` +
+          'Tap "Search match for me" to request a new mutual introduction now, or "Request help" for guidance.',
+      },
+      action: {
+        buttons: [
+          {
+            type: "reply",
+            reply: {
+              id: ON_DEMAND_SEARCH_PAYLOAD,
+              title: "Search match for me",
+            },
+          },
+          {
+            type: "reply",
+            reply: {
+              id: ON_DEMAND_HELP_PAYLOAD,
+              title: "Request help",
+            },
+          },
+        ],
+      },
+    },
+  });
+}
+
 type SendConsentRequestInput = {
   recipientPhone: string;
   recipientName: string;

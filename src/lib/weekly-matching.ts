@@ -1,24 +1,14 @@
 import "server-only";
 
+import { createIntroductionForPair } from "@/lib/introduction-creation";
 import {
-  findMutualPairCandidates,
-  type PartnerPreference,
-  type PersonWithPreference,
-} from "@/lib/matching";
-import { deliverIntroductionConsent } from "@/lib/introduction-delivery";
+  buildIntroductionEligibility,
+  pairKey,
+  type ExistingIntroduction,
+} from "@/lib/introduction-eligibility";
+import { loadMatchingPool } from "@/lib/match-pool";
+import { findMutualPairCandidates } from "@/lib/matching";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-
-type ScheduledPerson = PersonWithPreference & {
-  whatsapp_number: string;
-};
-
-type ExistingIntroduction = {
-  person_a_id: string;
-  person_b_id: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-};
 
 export type WeeklyRunResult = {
   status:
@@ -36,18 +26,6 @@ export type WeeklyRunResult = {
   errorMessage?: string | null;
 };
 
-const PERMANENT_BLOCK_STATUSES = new Set([
-  "sending",
-  "pending",
-  "mutual_yes",
-]);
-
-const COOLDOWN_BLOCK_STATUSES = new Set([
-  "declined",
-  "expired",
-  "send_failed",
-]);
-
 function environmentName() {
   return process.env.VERCEL_ENV?.trim() || "local";
 }
@@ -64,10 +42,6 @@ function numericSetting(
   }
 
   return parsed;
-}
-
-function pairKey(firstPersonId: string, secondPersonId: string) {
-  return [firstPersonId, secondPersonId].sort().join(":");
 }
 
 function sanitizeError(error: unknown) {
@@ -127,61 +101,8 @@ export async function runWeeklyMatching(): Promise<WeeklyRunResult> {
   }
 
   try {
-    const [profilesResult, preferencesResult] =
-      await Promise.all([
-        supabaseAdmin
-          .from("persons")
-          .select(
-            "id, profile_code, full_name, gender, date_of_birth, height_cm, diet, education_level, education_rank, education_detail, job_title, city, state_province, country, willing_to_relocate, active, whatsapp_number"
-          )
-          .eq("active", true),
-
-        supabaseAdmin
-          .from("partner_preferences")
-          .select(
-            "person_id, preferred_gender, min_age, max_age, min_height_cm, max_height_cm, accepted_diets, minimum_education_rank, accepted_countries, accepted_cities"
-          ),
-      ]);
-
-    if (profilesResult.error) {
-      throw new Error(profilesResult.error.message);
-    }
-
-    if (preferencesResult.error) {
-      throw new Error(preferencesResult.error.message);
-    }
-
-    const profiles =
-      (profilesResult.data ?? []) as ScheduledPerson[];
-
-    const preferences =
-      (preferencesResult.data ?? []) as PartnerPreference[];
-
-    const preferencesByPerson = new Map(
-      preferences.map((preference) => [
-        preference.person_id,
-        preference,
-      ])
-    );
-
-    const completePeople: ScheduledPerson[] =
-      profiles.flatMap((profile) => {
-        const preference = preferencesByPerson.get(profile.id);
-
-        if (!preference) {
-          return [];
-        }
-
-        return [
-          {
-            ...profile,
-            preferences: preference,
-          },
-        ];
-      });
-
-    const pairsEvaluated =
-      (completePeople.length * (completePeople.length - 1)) / 2;
+    const { completePeople, pairsEvaluated } =
+      await loadMatchingPool();
 
     const candidatePairs =
       findMutualPairCandidates(completePeople);
@@ -200,41 +121,16 @@ export async function runWeeklyMatching(): Promise<WeeklyRunResult> {
     const existingIntroductions =
       (existingData ?? []) as ExistingIntroduction[];
 
-    const permanentlyBlocked =
-      new Set<string>();
-    const cooldownBlocked =
-      new Set<string>();
+    const eligibility = buildIntroductionEligibility(
+      existingIntroductions,
+      now,
+      reintroductionDays
+    );
 
-    const cooldownCutoff =
-      now.getTime() -
-      reintroductionDays * 24 * 60 * 60 * 1000;
-
-    for (const introduction of existingIntroductions) {
-      const key = pairKey(
-        introduction.person_a_id,
-        introduction.person_b_id
-      );
-
-      if (
-        PERMANENT_BLOCK_STATUSES.has(introduction.status)
-      ) {
-        permanentlyBlocked.add(key);
-        continue;
-      }
-
-      if (
-        COOLDOWN_BLOCK_STATUSES.has(introduction.status)
-      ) {
-        const lastActivity = new Date(
-          introduction.updated_at ||
-            introduction.created_at
-        ).getTime();
-
-        if (lastActivity >= cooldownCutoff) {
-          cooldownBlocked.add(key);
-        }
-      }
-    }
+    // One open introduction per person. This also caps a single weekly
+    // run at one new introduction per person regardless of the
+    // configured per-person limit.
+    const perPersonRunLimit = Math.min(perPersonLimit, 1);
 
     const selectedPairs: typeof candidatePairs = [];
     const assignments = new Map<string, number>();
@@ -250,8 +146,14 @@ export async function runWeeklyMatching(): Promise<WeeklyRunResult> {
       );
 
       if (
-        permanentlyBlocked.has(key) ||
-        cooldownBlocked.has(key)
+        eligibility.permanentlyBlockedPairs.has(key) ||
+        eligibility.cooldownBlockedPairs.has(key) ||
+        eligibility.peopleWithOpenIntroductions.has(
+          candidate.personA.id
+        ) ||
+        eligibility.peopleWithOpenIntroductions.has(
+          candidate.personB.id
+        )
       ) {
         continue;
       }
@@ -262,8 +164,8 @@ export async function runWeeklyMatching(): Promise<WeeklyRunResult> {
         assignments.get(candidate.personB.id) ?? 0;
 
       if (
-        personACount >= perPersonLimit ||
-        personBCount >= perPersonLimit
+        personACount >= perPersonRunLimit ||
+        personBCount >= perPersonRunLimit
       ) {
         continue;
       }
@@ -280,49 +182,43 @@ export async function runWeeklyMatching(): Promise<WeeklyRunResult> {
     const errors: string[] = [];
 
     for (const pair of selectedPairs) {
-      const { data: introduction, error: introductionError } =
-        await supabaseAdmin
-          .from("match_introductions")
-          .insert({
-            person_a_id: pair.personA.id,
-            person_b_id: pair.personB.id,
-            match_score: pair.score,
-            status: "sending",
-            source: "weekly",
-            weekly_run_id: run.id,
-          })
-          .select("id")
-          .single();
+      const creation = await createIntroductionForPair({
+        personA: pair.personA,
+        personB: pair.personB,
+        matchScore: pair.score,
+        source: "weekly",
+        weeklyRunId: run.id,
+      });
 
-      if (introductionError?.code === "23505") {
-        errors.push(
-          `Pair ${pair.personA.profile_code}/${pair.personB.profile_code} already has an active introduction.`
-        );
-        continue;
-      }
+      if (!creation.created) {
+        const pairLabel = `${pair.personA.profile_code}/${pair.personB.profile_code}`;
 
-      if (introductionError || !introduction) {
+        if (
+          creation.reason === "duplicate_pair" ||
+          creation.reason === "open_introduction" ||
+          creation.reason === "daily_cap"
+        ) {
+          errors.push(
+            `Pair ${pairLabel} skipped: ${creation.error}`
+          );
+          continue;
+        }
+
         throw new Error(
-          introductionError?.message ??
-            "Could not create a scheduled introduction."
+          `Could not create a scheduled introduction for ${pairLabel}: ${creation.error}`
         );
       }
 
       introductionsCreated += 1;
 
-      const delivery = await deliverIntroductionConsent(
-        introduction.id,
-        pair.personA,
-        pair.personB,
-        pair.score
-      );
+      const { delivery, introductionId } = creation;
 
       messagesSent += delivery.messagesSent;
       messagesFailed += delivery.messagesFailed;
 
       if (!delivery.bothSent) {
         errors.push(
-          `Introduction ${introduction.id} delivery failed: ${
+          `Introduction ${introductionId} delivery failed: ${
             delivery.combinedError || "Unknown WhatsApp error"
           }`
         );
@@ -330,7 +226,7 @@ export async function runWeeklyMatching(): Promise<WeeklyRunResult> {
 
       if (delivery.persistenceError) {
         errors.push(
-          `Introduction ${introduction.id} record update failed: ${delivery.persistenceError}`
+          `Introduction ${introductionId} record update failed: ${delivery.persistenceError}`
         );
       }
     }

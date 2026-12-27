@@ -3,6 +3,11 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import {
+  handleIncomingMemberMessage,
+  handleOnDemandMenuReply,
+  parseOnDemandAction,
+} from "@/lib/on-demand";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { sendContactShare } from "@/lib/whatsapp";
 
@@ -576,12 +581,34 @@ export async function POST(request: NextRequest) {
       ) ?? [];
 
     for (const message of messages) {
-      if (
+      const isButtonReply =
         message.type === "button" ||
-        message.interactive?.type === "button_reply"
-      ) {
-        await processConsentReply(message);
+        message.interactive?.type === "button_reply";
+
+      if (isButtonReply) {
+        const payload =
+          message.button?.payload ??
+          message.interactive?.button_reply?.id;
+
+        if (parseOnDemandAction(payload)) {
+          await handleOnDemandMenuReply({
+            metaMessageId: message.id,
+            senderPhone: message.from,
+            payload: payload ?? "",
+          });
+        } else {
+          await processConsentReply(message);
+        }
+
+        continue;
       }
+
+      // Any other member inbound message opens the 24-hour service
+      // window and receives at most one interactive menu.
+      await handleIncomingMemberMessage({
+        metaMessageId: message.id,
+        senderPhone: message.from,
+      });
     }
 
     return NextResponse.json({
