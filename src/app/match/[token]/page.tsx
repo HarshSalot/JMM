@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 
+import { ShieldCheckIcon } from "@/components/site/icons";
 import type { BiodataValues } from "@/lib/biodata";
 import { calculateAge, formatValue } from "@/lib/matching";
 import {
@@ -139,7 +141,7 @@ function PublicBiodataView({
 }) {
   const age = calculateAge(person.date_of_birth);
 
-  const personal = compact([
+  const basic = compact([
     row("Age", `${age} years`),
     row("Height", `${person.height_cm} cm`),
     row("Gender", formatValue(person.gender)),
@@ -166,27 +168,19 @@ function PublicBiodataView({
     ),
   ]);
 
-  const family = compact([
-    row("Father's name", biodata?.father_name),
-    row("Father's occupation", biodata?.father_job),
-    row("Mother's name", biodata?.mother_name),
-    row("Mother's occupation", biodata?.mother_job),
-    row("Siblings", biodata?.siblings),
-  ]);
-
   const education = compact([
     row(
-      "Education level",
-      formatValue(person.education_level)
+      "Highest degree",
+      biodata?.highest_degree ??
+        formatValue(person.education_level)
     ),
     row("Education details", person.education_detail),
-    row("Highest degree", biodata?.highest_degree),
     row("College / university", biodata?.college),
     row("Graduation year", biodata?.graduation_year),
   ]);
 
   const career = compact([
-    row("Job title", person.job_title),
+    row("Occupation", person.job_title),
     row("Company", biodata?.company),
     row("Work location", biodata?.work_location),
     row("Yearly income", biodata?.yearly_income),
@@ -198,138 +192,123 @@ function PublicBiodataView({
     row("Favourite food", biodata?.favourite_food),
   ]);
 
+  const family = compact([
+    row("Father's name", biodata?.father_name),
+    row("Father's occupation", biodata?.father_job),
+    row("Mother's name", biodata?.mother_name),
+    row("Mother's occupation", biodata?.mother_job),
+    row("Siblings", biodata?.siblings),
+  ]);
+
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-6 sm:px-6 sm:py-10">
-      <div className="mx-auto max-w-3xl space-y-5">
-        <section className="overflow-hidden rounded-3xl bg-white shadow-sm">
-          <div className="bg-emerald-800 px-6 py-6 text-white">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-100">
+    <main className="min-h-screen bg-slate-50">
+      <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
+        <section className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/70">
+          <div className="bg-gradient-to-br from-emerald-700 via-emerald-800 to-emerald-900 px-6 py-8 text-white sm:px-8">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-100">
               Jain Match · Biodata
             </p>
 
-            <h1 className="mt-2 text-3xl font-bold">
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
               {person.full_name}
             </h1>
 
-            <p className="mt-1 text-sm text-emerald-100">
+            <span className="mt-4 inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-emerald-50 ring-1 ring-white/20">
               Profile ID: {person.profile_code}
-            </p>
+            </span>
           </div>
 
-          <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-start">
+          <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
             {photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={photoUrl}
                 alt={`${person.full_name} profile photograph`}
                 referrerPolicy="no-referrer"
-                className="h-44 w-44 shrink-0 rounded-2xl border border-slate-200 object-cover"
+                className="h-40 w-40 shrink-0 rounded-2xl border border-slate-200 object-cover shadow-sm sm:h-44 sm:w-44"
               />
             ) : (
               <div
                 aria-label="No profile photograph provided"
-                className="flex h-44 w-44 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-4xl font-bold text-emerald-800"
+                className="flex h-40 w-40 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-4xl font-semibold text-emerald-800 ring-1 ring-emerald-100 sm:h-44 sm:w-44"
               >
                 {initials(person.full_name)}
               </div>
             )}
 
             <div className="min-w-0 flex-1">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <SummaryItem
-                  label="Age"
-                  value={`${age} years`}
-                />
-                <SummaryItem
-                  label="Height"
-                  value={`${person.height_cm} cm`}
-                />
-                <SummaryItem
-                  label="Diet"
-                  value={formatValue(person.diet)}
-                />
-                <SummaryItem
-                  label="Location"
-                  value={`${person.city}, ${person.country}`}
-                />
-                <SummaryItem
-                  label="Education"
-                  value={formatValue(
-                    person.education_level
-                  )}
-                />
-                <SummaryItem
-                  label="Occupation"
-                  value={person.job_title}
-                />
-              </div>
+              <div className="flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 px-4 py-4 text-sm leading-6 text-emerald-950">
+                <ShieldCheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
 
-              <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-                Contact details are protected. Phone numbers and
-                email addresses are not shown on this page.
-              </p>
+                <div>
+                  <p className="font-semibold">
+                    Contact details are protected
+                  </p>
+
+                  <p className="mt-0.5 text-emerald-900/80">
+                    Phone numbers and email addresses are not
+                    shown on this page. This private biodata is
+                    shared only through Jain Match.
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
-        <DetailSection
-          title="Personal information"
-          items={personal}
-        />
+        <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200/70 sm:p-8">
+          <SectionTitle>Personal information</SectionTitle>
 
-        <DetailSection
-          title="Birth details"
-          items={birth}
-        />
+          <div className="mt-6 space-y-6">
+            <SubSection title="Basic details" items={basic} />
+            <SubSection title="Birth details" items={birth} />
+            <SubSection title="Location" items={location} />
+            <SubSection title="Education" items={education} />
+            <SubSection title="Career" items={career} />
+            <SubSection
+              title="Hobbies & interests"
+              items={hobbies}
+            />
+          </div>
+        </section>
 
-        <DetailSection title="Location" items={location} />
+        {family.length > 0 && (
+          <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200/70 sm:p-8">
+            <SectionTitle>Family details</SectionTitle>
 
-        <DetailSection
-          title="Family details"
-          items={family}
-        />
+            <dl className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+              {family.map((item) => (
+                <DetailRow key={item.label} item={item} />
+              ))}
+            </dl>
+          </section>
+        )}
 
-        <DetailSection
-          title="Education"
-          items={education}
-        />
-
-        <DetailSection title="Career" items={career} />
-
-        <DetailSection
-          title="Hobbies & interests"
-          items={hobbies}
-        />
-
-        <p className="px-2 text-center text-xs text-slate-500">
-          This private link expires on{" "}
-          {formatExpiry(expiresAt)}. Please do not forward it.
+        <p className="px-2 pb-2 text-center text-xs leading-5 text-slate-500">
+          This private link expires on {formatExpiry(expiresAt)}.
+          Please do not forward it.
         </p>
       </div>
     </main>
   );
 }
 
-function SummaryItem({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <div className="min-w-0">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {label}
-      </p>
-      <p className="mt-0.5 break-words text-sm font-semibold text-slate-900">
-        {value}
-      </p>
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="h-6 w-1 rounded-full bg-emerald-600"
+      />
+
+      <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+        {children}
+      </h2>
     </div>
   );
 }
 
-function DetailSection({
+function SubSection({
   title,
   items,
 }: {
@@ -341,23 +320,29 @@ function DetailSection({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-slate-900">
+    <div className="border-t border-slate-100 pt-6 first:border-t-0 first:pt-0">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">
         {title}
-      </h2>
+      </h3>
 
-      <dl className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+      <dl className="mt-3.5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
         {items.map((item) => (
-          <div key={item.label}>
-            <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              {item.label}
-            </dt>
-            <dd className="mt-0.5 whitespace-pre-line text-sm font-medium text-slate-900">
-              {item.value}
-            </dd>
-          </div>
+          <DetailRow key={item.label} item={item} />
         ))}
       </dl>
-    </section>
+    </div>
+  );
+}
+
+function DetailRow({ item }: { item: DetailItem }) {
+  return (
+    <div>
+      <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+        {item.label}
+      </dt>
+      <dd className="mt-1 whitespace-pre-line text-sm font-medium text-slate-900">
+        {item.value}
+      </dd>
+    </div>
   );
 }

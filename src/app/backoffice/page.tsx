@@ -1,4 +1,14 @@
 import Link from "next/link";
+
+import { BackofficeShell } from "@/components/backoffice/backoffice-shell";
+import {
+  Alert,
+  Card,
+  StatCard,
+  StatusBadge,
+  formatDateTime,
+} from "@/components/backoffice/ui";
+import { ArrowRightIcon } from "@/components/site/icons";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -15,17 +25,33 @@ type LatestRun = {
   completed_at: string | null;
 };
 
-function formatDate(value: string | null) {
-  if (!value) {
-    return "—";
-  }
-
-  return new Intl.DateTimeFormat("en-CA", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "America/Toronto",
-  }).format(new Date(value));
-}
+const OPERATIONAL_PAGES = [
+  {
+    href: "/backoffice/profiles",
+    label: "Manage Profiles",
+    description: "Profiles, overview, filters and status.",
+  },
+  {
+    href: "/backoffice/matches",
+    label: "Find Matches",
+    description: "Rank candidates and send recommendations.",
+  },
+  {
+    href: "/backoffice/introductions",
+    label: "Match Tracker",
+    description: "Consent responses and retries.",
+  },
+  {
+    href: "/backoffice/messages",
+    label: "Message History",
+    description: "WhatsApp delivery attempts.",
+  },
+  {
+    href: "/backoffice/weekly-runs",
+    label: "Weekly Runs",
+    description: "Scheduled matching batches.",
+  },
+];
 
 export default async function AdminPage() {
   const [
@@ -91,186 +117,162 @@ export default async function AdminPage() {
     (latestRunResult.data as LatestRun | null) ?? null;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-10">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900">
-            Backoffice dashboard
-          </h1>
-
-          <p className="mt-2 text-slate-600">
-            Operational overview for Jain Match. This area is for
-            administrators only.
-          </p>
-        </div>
-
-        {errors.length > 0 && (
-          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-            {errors.map((databaseError) => (
-              <div key={databaseError?.message}>
-                Database error: {databaseError?.message}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <StatCard
-            label="Active profiles"
-            value={activeProfiles.count ?? 0}
-            href="/backoffice/profiles"
-            linkLabel="Manage profiles"
-          />
-
-          <StatCard
-            label="Pending introductions"
-            value={pendingIntroductions.count ?? 0}
-            href="/backoffice/introductions"
-            linkLabel="Review introductions"
-          />
-
-          <StatCard
-            label="Mutual Yes introductions"
-            value={mutualIntroductions.count ?? 0}
-            href="/backoffice/introductions"
-            linkLabel="Review introductions"
-          />
-
-          <StatCard
-            label="Declined introductions"
-            value={declinedIntroductions.count ?? 0}
-            href="/backoffice/introductions"
-            linkLabel="Review introductions"
-          />
-
-          <StatCard
-            label="Failed introductions"
-            value={failedIntroductions.count ?? 0}
-            href="/backoffice/introductions"
-            linkLabel="Retry consent"
-          />
-
-          <StatCard
-            label="Failed WhatsApp messages"
-            value={failedMessages.count ?? 0}
-            href="/backoffice/messages"
-            linkLabel="Message history"
-          />
-        </section>
-
-        <section className="mt-6 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-xl font-semibold text-slate-900">
-                Latest weekly run
-              </h2>
-
-              <Link
-                href="/backoffice/weekly-runs"
-                className="text-sm font-semibold text-emerald-700 hover:underline"
-              >
-                All weekly runs
-              </Link>
+    <BackofficeShell
+      home
+      title="Backoffice dashboard"
+      description="Operational overview for Jain Match. This area is for administrators only."
+    >
+      {errors.length > 0 && (
+        <Alert tone="error">
+          {errors.map((databaseError) => (
+            <div key={databaseError?.message}>
+              Database error: {databaseError?.message}
             </div>
+          ))}
+        </Alert>
+      )}
 
-            {latestRun ? (
-              <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-                <Detail label="Run key" value={latestRun.run_key} />
-                <Detail
-                  label="Environment"
-                  value={latestRun.environment}
-                />
-                <Detail label="Status" value={latestRun.status} />
-                <Detail
-                  label="Started"
-                  value={formatDate(latestRun.started_at)}
-                />
-                <Detail
-                  label="Completed"
-                  value={formatDate(latestRun.completed_at)}
-                />
-                <Detail
-                  label="Introductions created"
-                  value={String(latestRun.introductions_created)}
-                />
-                <Detail
-                  label="Messages sent / failed"
-                  value={`${latestRun.messages_sent} / ${latestRun.messages_failed}`}
-                />
-              </dl>
-            ) : (
-              <p className="mt-4 text-slate-600">
-                No weekly matching run has been recorded yet. The
-                protected Cron route creates the first run.
-              </p>
-            )}
-          </div>
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <StatCard
+          label="Active profiles"
+          value={activeProfiles.count ?? 0}
+          href="/backoffice/profiles"
+          linkLabel="Manage Profiles"
+        />
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-semibold text-slate-900">
-              Operational pages
+        <StatCard
+          label="Pending introductions"
+          value={pendingIntroductions.count ?? 0}
+          href="/backoffice/introductions"
+          linkLabel="Open Match Tracker"
+        />
+
+        <StatCard
+          label="Mutual Yes introductions"
+          value={mutualIntroductions.count ?? 0}
+          href="/backoffice/introductions"
+          linkLabel="Open Match Tracker"
+        />
+
+        <StatCard
+          label="Declined introductions"
+          value={declinedIntroductions.count ?? 0}
+          href="/backoffice/introductions"
+          linkLabel="Open Match Tracker"
+        />
+
+        <StatCard
+          label="Failed introductions"
+          value={failedIntroductions.count ?? 0}
+          href="/backoffice/introductions"
+          linkLabel="Retry consent"
+        />
+
+        <StatCard
+          label="Failed WhatsApp messages"
+          value={failedMessages.count ?? 0}
+          href="/backoffice/messages"
+          linkLabel="Message History"
+        />
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+              Latest weekly run
             </h2>
 
-            <p className="mt-1 text-sm text-slate-600">
-              Jump to the screen needed for the next action.
-            </p>
-
-            <nav className="mt-4 grid gap-3 sm:grid-cols-2">
-              <PageLink href="/backoffice/profiles" label="Profiles" />
-              <PageLink href="/backoffice/matches" label="Mutual matching" />
-              <PageLink
-                href="/backoffice/introductions"
-                label="Introductions & retries"
-              />
-              <PageLink href="/backoffice/messages" label="Message history" />
-              <PageLink href="/backoffice/weekly-runs" label="Weekly runs" />
-              <PageLink href="/backoffice/database" label="Database overview" />
-            </nav>
-
-            <div className="mt-5 rounded-lg bg-slate-50 p-4 text-xs text-slate-600">
-              <p className="font-semibold text-slate-700">
-                Scheduled jobs (UTC)
-              </p>
-              <p className="mt-1">
-                Weekly matching: Sunday 05:00 UTC (10:30 AM India)
-              </p>
-              <p className="mt-1">
-                Expiry maintenance: daily 04:30 UTC
-              </p>
-            </div>
+            <Link
+              href="/backoffice/weekly-runs"
+              className="text-sm font-semibold text-emerald-700 hover:underline"
+            >
+              All weekly runs
+            </Link>
           </div>
-        </section>
-      </div>
-    </main>
-  );
-}
 
-function StatCard({
-  label,
-  value,
-  href,
-  linkLabel,
-}: {
-  label: string;
-  value: number;
-  href: string;
-  linkLabel: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <p className="text-sm font-medium text-slate-600">{label}</p>
+          {latestRun ? (
+            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+              <Detail label="Run key" value={latestRun.run_key} />
+              <Detail
+                label="Environment"
+                value={latestRun.environment}
+              />
+              <Detail label="Status" value={latestRun.status} />
+              <Detail
+                label="Started"
+                value={formatDateTime(latestRun.started_at)}
+              />
+              <Detail
+                label="Completed"
+                value={formatDateTime(latestRun.completed_at)}
+              />
+              <Detail
+                label="Introductions created"
+                value={String(latestRun.introductions_created)}
+              />
+              <Detail
+                label="Messages sent / failed"
+                value={`${latestRun.messages_sent} / ${latestRun.messages_failed}`}
+              />
+            </dl>
+          ) : (
+            <p className="mt-4 text-sm leading-6 text-slate-600">
+              No weekly matching run has been recorded yet. The
+              protected Cron route creates the first run.
+            </p>
+          )}
 
-      <p className="mt-2 text-3xl font-bold text-slate-900">
-        {value}
-      </p>
+          <div className="mt-5 rounded-xl bg-slate-50 p-4 text-xs text-slate-600">
+            <p className="font-semibold text-slate-700">
+              Scheduled jobs (UTC)
+            </p>
+            <p className="mt-1">
+              Weekly matching: Sunday 05:00 UTC (10:30 AM India)
+            </p>
+            <p className="mt-1">
+              Expiry maintenance: daily 04:30 UTC
+            </p>
+          </div>
+        </Card>
 
-      <Link
-        href={href}
-        className="mt-3 inline-block text-sm font-semibold text-emerald-700 hover:underline"
-      >
-        {linkLabel} →
-      </Link>
-    </div>
+        <Card>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+            Operational pages
+          </h2>
+
+          <p className="mt-1 text-sm text-slate-600">
+            Jump to the screen needed for the next action.
+          </p>
+
+          <nav className="mt-4 grid gap-3 sm:grid-cols-2">
+            {OPERATIONAL_PAGES.map((page) => (
+              <Link
+                key={page.href}
+                href={page.href}
+                className="group flex items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/60"
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-slate-900 group-hover:text-emerald-800">
+                    {page.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-5 text-slate-500">
+                    {page.description}
+                  </span>
+                </span>
+
+                <ArrowRightIcon className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-700" />
+              </Link>
+            ))}
+          </nav>
+
+          <div className="mt-5 flex items-center gap-2 text-xs text-slate-500">
+            <StatusBadge tone="emerald">Live</StatusBadge>
+            Data shown is from the connected Supabase project.
+          </div>
+        </Card>
+      </section>
+    </BackofficeShell>
   );
 }
 
@@ -283,27 +285,12 @@ function Detail({
 }) {
   return (
     <div>
-      <dt className="font-medium text-slate-500">{label}</dt>
+      <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+        {label}
+      </dt>
       <dd className="mt-0.5 break-words font-semibold text-slate-900">
         {value}
       </dd>
     </div>
-  );
-}
-
-function PageLink({
-  href,
-  label,
-}: {
-  href: string;
-  label: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:border-emerald-300 hover:bg-emerald-50"
-    >
-      {label}
-    </Link>
   );
 }

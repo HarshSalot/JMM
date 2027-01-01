@@ -1,25 +1,33 @@
-
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import {
-  findMutualMatches,
-  type MatchPerson,
-  type PartnerPreference,
-  type PersonWithPreference,
-} from "@/lib/matching";
+import { calculateMatchScore } from "@/lib/matching";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { sendMatchRecommendation } from "@/lib/whatsapp";
 
-type PersonWithPhone = MatchPerson & {
+type PersonWithPhone = {
+  id: string;
+  profile_code: string;
+  full_name: string;
+  gender: string;
+  date_of_birth: string;
+  height_cm: number;
+  diet: string;
+  education_level: string;
+  education_rank: number;
+  education_detail: string;
+  job_title: string;
+  city: string;
+  state_province: string | null;
+  country: string;
   whatsapp_number: string;
+  willing_to_relocate: boolean;
+  active: boolean;
 };
 
-type CompletePerson = PersonWithPhone & {
-  preferences: PartnerPreference;
-};
+type RecipientRole = "personA" | "candidate";
 
 export async function sendRecommendation(
   formData: FormData
@@ -34,112 +42,90 @@ export async function sendRecommendation(
     "candidateId"
   );
 
+  const recipientRole: RecipientRole =
+    formData.get("recipientRole") === "candidate"
+      ? "candidate"
+      : "personA";
+
   const matchesPage =
     `/backoffice/matches?personId=${encodeURIComponent(
       selectedPersonId
     )}`;
 
-  const [profilesResult, preferencesResult] =
-    await Promise.all([
-      supabaseAdmin
-        .from("persons")
-        .select(
-          "id, profile_code, full_name, gender, date_of_birth, height_cm, diet, education_level, education_rank, education_detail, job_title, city, state_province, country, whatsapp_number, willing_to_relocate, active"
-        )
-        .eq("active", true),
+  const { data, error: profilesError } = await supabaseAdmin
+    .from("persons")
+    .select(
+      "id, profile_code, full_name, gender, date_of_birth, height_cm, diet, education_level, education_rank, education_detail, job_title, city, state_province, country, whatsapp_number, willing_to_relocate, active"
+    )
+    .eq("active", true);
 
-      supabaseAdmin
-        .from("partner_preferences")
-        .select(
-          "person_id, preferred_gender, min_age, max_age, min_height_cm, max_height_cm, accepted_diets, minimum_education_rank, accepted_countries, accepted_cities"
-        ),
-    ]);
-
-  const databaseError =
-    profilesResult.error ?? preferencesResult.error;
-
-  if (databaseError) {
+  if (profilesError) {
     redirect(
       `${matchesPage}&error=${encodeURIComponent(
-        databaseError.message
+        profilesError.message
       )}`
     );
   }
 
-  const profiles =
-    (profilesResult.data ?? []) as PersonWithPhone[];
+  const profiles = (data ?? []) as PersonWithPhone[];
 
-  const preferences =
-    (preferencesResult.data ?? []) as PartnerPreference[];
-
-  const preferencesByPerson = new Map(
-    preferences.map((preference) => [
-      preference.person_id,
-      preference,
-    ])
-  );
-
-  const completePeople: CompletePerson[] =
-    profiles.flatMap((profile) => {
-      const preference = preferencesByPerson.get(
-        profile.id
-      );
-
-      if (!preference) {
-        return [];
-      }
-
-      return [
-        {
-          ...profile,
-          preferences: preference,
-        },
-      ];
-    });
-
-  const selectedPerson = completePeople.find(
+  const selectedPerson = profiles.find(
     (person) => person.id === selectedPersonId
   );
 
   if (!selectedPerson) {
     redirect(
       `${matchesPage}&error=${encodeURIComponent(
-        "Person A was not found or is inactive."
+        "The selected person was not found or is inactive."
       )}`
     );
   }
 
-  const mutualMatches = findMutualMatches(
+  const candidate = profiles.find(
+    (person) => person.id === candidateId
+  );
+
+  if (!candidate) {
+    redirect(
+      `${matchesPage}&error=${encodeURIComponent(
+        "The selected candidate was not found or is inactive."
+      )}`
+    );
+  }
+
+  if (selectedPerson.id === candidate.id) {
+    redirect(
+      `${matchesPage}&error=${encodeURIComponent(
+        "A person cannot be recommended to themselves."
+      )}`
+    );
+  }
+
+  const recipient =
+    recipientRole === "candidate"
+      ? candidate
+      : selectedPerson;
+
+  const recommended =
+    recipientRole === "candidate"
+      ? selectedPerson
+      : candidate;
+
+  if (!recipient.whatsapp_number) {
+    redirect(
+      `${matchesPage}&error=${encodeURIComponent(
+        `${recipient.full_name}'s WhatsApp number is missing.`
+      )}`
+    );
+  }
+
+  const score = calculateMatchScore(
     selectedPerson,
-    completePeople as PersonWithPreference[]
+    candidate
   );
 
-  const selectedMatch = mutualMatches.find(
-    (match) => match.candidate.id === candidateId
-  );
-
-  if (!selectedMatch) {
-    redirect(
-      `${matchesPage}&error=${encodeURIComponent(
-        "The selected candidate is no longer a valid mutual match."
-      )}`
-    );
-  }
-
-  const selectedCandidate = selectedMatch.candidate;
-
-  // Validate recipient WhatsApp number.
-  if (!selectedPerson.whatsapp_number) {
-    redirect(
-      `${matchesPage}&error=${encodeURIComponent(
-        "The recipient WhatsApp number is missing."
-      )}`
-    );
-  }
-
-  // STEP 5A: Check whether this candidate
-  // was already sent within the last 7 days.
-
+  // Check whether this recommendation was already sent to this
+  // recipient within the last 7 days.
   const sevenDaysAgo = new Date(
     Date.now() - 7 * 24 * 60 * 60 * 1000
   ).toISOString();
@@ -150,8 +136,8 @@ export async function sendRecommendation(
   } = await supabaseAdmin
     .from("whatsapp_message_logs")
     .select("id, created_at")
-    .eq("recipient_person_id", selectedPerson.id)
-    .eq("candidate_person_id", selectedCandidate.id)
+    .eq("recipient_person_id", recipient.id)
+    .eq("candidate_person_id", recommended.id)
     .eq("status", "sent")
     .gte("created_at", sevenDaysAgo)
     .order("created_at", { ascending: false })
@@ -169,15 +155,13 @@ export async function sendRecommendation(
   if (recentSend) {
     redirect(
       `${matchesPage}&error=${encodeURIComponent(
-        "This candidate was already sent to this person within the last 7 days."
+        `${recommended.full_name} was already recommended to ${recipient.full_name} within the last 7 days.`
       )}`
     );
   }
 
-  // STEP 5B: Validate and partially mask phone number.
-
   const phoneDigits =
-    selectedPerson.whatsapp_number.replace(/\D/g, "");
+    recipient.whatsapp_number.replace(/\D/g, "");
 
   const phoneLast4 = phoneDigits.slice(-4);
 
@@ -189,8 +173,6 @@ export async function sendRecommendation(
     );
   }
 
-  // STEP 5C: Create pending message log.
-
   const templateName =
     process.env.WHATSAPP_TEMPLATE_NAME ??
     "jain_match_recommendation";
@@ -201,9 +183,9 @@ export async function sendRecommendation(
   } = await supabaseAdmin
     .from("whatsapp_message_logs")
     .insert({
-      recipient_person_id: selectedPerson.id,
-      candidate_person_id: selectedCandidate.id,
-      match_score: selectedMatch.score,
+      recipient_person_id: recipient.id,
+      candidate_person_id: recommended.id,
+      match_score: score,
       status: "pending",
       template_name: templateName,
       recipient_phone_last4: phoneLast4,
@@ -221,20 +203,17 @@ export async function sendRecommendation(
     );
   }
 
-  // STEP 5D: Send WhatsApp recommendation.
-
   let metaMessageId: string;
 
   try {
     const sendResult = await sendMatchRecommendation({
-      recipientPhone: selectedPerson.whatsapp_number,
-      recipientName: selectedPerson.full_name,
-      candidate: selectedCandidate,
-      score: selectedMatch.score,
+      recipientPhone: recipient.whatsapp_number,
+      recipientName: recipient.full_name,
+      candidate: recommended,
+      score,
     });
 
     metaMessageId = sendResult.messageId;
-
   } catch (error) {
     const errorMessage =
       error instanceof Error
@@ -256,8 +235,6 @@ export async function sendRecommendation(
     );
   }
 
-  // STEP 5E: Update log after successful API response.
-
   const { error: updateLogError } =
     await supabaseAdmin
       .from("whatsapp_message_logs")
@@ -277,11 +254,8 @@ export async function sendRecommendation(
     );
   }
 
-  // Refresh matches page.
-
   revalidatePath("/backoffice/matches");
-
-  // STEP 5F: Success message.
+  revalidatePath("/backoffice/messages");
 
   const shortMessageId =
     metaMessageId.length > 12
@@ -290,7 +264,7 @@ export async function sendRecommendation(
 
   redirect(
     `${matchesPage}&message=${encodeURIComponent(
-      `Recommendation sent successfully. Message reference: ${shortMessageId}`
+      `${recommended.full_name} was sent to ${recipient.full_name}. Message reference: ${shortMessageId}`
     )}`
   );
 }

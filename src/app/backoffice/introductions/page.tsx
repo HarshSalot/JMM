@@ -1,13 +1,38 @@
 import Link from "next/link";
+
+import { BackofficeShell } from "@/components/backoffice/backoffice-shell";
+import {
+  Alert,
+  Card,
+  EmptyState,
+  StatusBadge,
+  formatDateTime,
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  selectClass,
+} from "@/components/backoffice/ui";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+
 import { retryConsent, retryContactShare } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 const MAX_RETRIES = 3;
 
+const STATUS_OPTIONS = [
+  "pending",
+  "mutual_yes",
+  "declined",
+  "expired",
+  "send_failed",
+  "sending",
+] as const;
+
 type PageProps = {
   searchParams: Promise<{
+    q?: string;
+    status?: string;
     message?: string;
     error?: string;
   }>;
@@ -42,37 +67,47 @@ type Person = {
   full_name: string;
 };
 
-function formatDate(value: string | null) {
-  if (!value) {
-    return "—";
-  }
-
-  return new Intl.DateTimeFormat("en-CA", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "America/Toronto",
-  }).format(new Date(value));
-}
-
-function statusClass(status: string) {
+function statusTone(
+  status: string
+): "emerald" | "blue" | "red" | "amber" | "slate" {
   switch (status) {
     case "mutual_yes":
-      return "bg-emerald-100 text-emerald-800";
+      return "emerald";
     case "pending":
-      return "bg-blue-100 text-blue-800";
+      return "blue";
     case "declined":
-      return "bg-red-100 text-red-800";
+      return "red";
     case "send_failed":
-      return "bg-amber-100 text-amber-800";
+      return "amber";
     default:
-      return "bg-slate-200 text-slate-700";
+      return "slate";
   }
+}
+
+function sourceTone(
+  source: string
+): "violet" | "sky" | "slate" {
+  if (source === "weekly") {
+    return "violet";
+  }
+
+  if (source === "on_demand") {
+    return "sky";
+  }
+
+  return "slate";
 }
 
 export default async function IntroductionsPage({
   searchParams,
 }: PageProps) {
-  const { message, error: pageError } = await searchParams;
+  const params = await searchParams;
+  const q = (params.q ?? "").trim();
+  const statusFilter = STATUS_OPTIONS.includes(
+    (params.status ?? "") as (typeof STATUS_OPTIONS)[number]
+  )
+    ? (params.status ?? "")
+    : "";
 
   const [introductionsResult, peopleResult] =
     await Promise.all([
@@ -100,131 +135,191 @@ export default async function IntroductionsPage({
             last_retry_at,
             expires_at,
             created_at
-          `,
+          `
         )
         .order("created_at", { ascending: false })
-        .limit(100),
+        .limit(200),
 
       supabaseAdmin
         .from("persons")
         .select("id, profile_code, full_name"),
     ]);
 
-  if (introductionsResult.error) {
-    throw new Error(introductionsResult.error.message);
-  }
+  const databaseError =
+    introductionsResult.error ?? peopleResult.error;
 
-  if (peopleResult.error) {
-    throw new Error(peopleResult.error.message);
-  }
-
-  const introductions =
-    (introductionsResult.data ?? []) as Introduction[];
+  const introductions = (introductionsResult.data ??
+    []) as Introduction[];
 
   const people = (peopleResult.data ?? []) as Person[];
 
   const peopleById = new Map(
-    people.map((person) => [person.id, person]),
+    people.map((person) => [person.id, person])
   );
 
+  const qLower = q.toLocaleLowerCase();
+
+  const matchingPersonIds = new Set(
+    people
+      .filter(
+        (person) =>
+          person.full_name
+            .toLocaleLowerCase()
+            .includes(qLower) ||
+          person.profile_code
+            .toLocaleLowerCase()
+            .includes(qLower)
+      )
+      .map((person) => person.id)
+  );
+
+  const filteredIntroductions = introductions.filter(
+    (introduction) => {
+      const matchesStatus =
+        !statusFilter || introduction.status === statusFilter;
+
+      const matchesQuery =
+        !q ||
+        matchingPersonIds.has(introduction.person_a_id) ||
+        matchingPersonIds.has(introduction.person_b_id);
+
+      return matchesStatus && matchesQuery;
+    }
+  );
+
+  const hasFilters = Boolean(q || statusFilter);
+
   return (
-    <main className="min-h-screen bg-slate-50 px-6 py-10">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">
-              Match introductions
-            </h1>
+    <BackofficeShell
+      title="Match Tracker"
+      description="Track mutual introductions: consent responses, bounded retries and contact-sharing status."
+    >
+      {params.message && (
+        <Alert tone="success">{params.message}</Alert>
+      )}
 
-            <p className="mt-2 text-slate-600">
-              Consent responses, bounded retries, and contact-sharing
-              status.
-            </p>
-          </div>
+      {params.error && <Alert tone="error">{params.error}</Alert>}
 
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/backoffice/matches"
-              className="rounded-lg bg-slate-900 px-4 py-2 text-white"
+      {databaseError && (
+        <Alert tone="error">
+          Database error: {databaseError.message}
+        </Alert>
+      )}
+
+      <Card>
+        <form
+          method="get"
+          className="flex flex-col gap-3 lg:flex-row lg:items-end"
+        >
+          <label className="block min-w-0 flex-1">
+            <span className="text-sm font-medium text-slate-700">
+              Search person
+            </span>
+
+            <input
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Name or profile code of either person"
+              className={`mt-1.5 ${inputClass}`}
+            />
+          </label>
+
+          <label className="block lg:w-56">
+            <span className="text-sm font-medium text-slate-700">
+              Status
+            </span>
+
+            <select
+              name="status"
+              defaultValue={statusFilter}
+              className={`mt-1.5 ${selectClass}`}
             >
-              Back to matches
-            </Link>
+              <option value="">All statuses</option>
 
-            <Link
-              href="/backoffice/messages"
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              className={`${primaryButtonClass} shrink-0`}
             >
-              Message history
-            </Link>
+              Apply filters
+            </button>
 
+            {hasFilters && (
+              <Link
+                href="/backoffice/introductions"
+                className={`${secondaryButtonClass} shrink-0`}
+              >
+                Clear
+              </Link>
+            )}
+          </div>
+        </form>
+      </Card>
+
+      <p className="text-sm text-slate-600">
+        Showing{" "}
+        <span className="font-semibold text-slate-900">
+          {filteredIntroductions.length}
+        </span>{" "}
+        of {introductions.length} recent{" "}
+        {introductions.length === 1
+          ? "introduction"
+          : "introductions"}
+      </p>
+
+      {filteredIntroductions.length === 0 ? (
+        <EmptyState
+          title="No introductions found"
+          description={
+            hasFilters
+              ? "No introductions match the current search and status filter."
+              : "No mutual introductions have been created yet."
+          }
+        >
+          {hasFilters && (
             <Link
-              href="/backoffice"
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
+              href="/backoffice/introductions"
+              className={secondaryButtonClass}
             >
-              Admin dashboard
+              Clear filters
             </Link>
-          </div>
-        </div>
-
-        {message && (
-          <div className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
-            {message}
-          </div>
-        )}
-
-        {pageError && (
-          <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-            {pageError}
-          </div>
-        )}
-
-        {introductions.length === 0 ? (
-          <div className="rounded-xl border bg-white p-8">
-            No mutual introductions have been created.
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border bg-white">
-            <table className="min-w-full divide-y text-sm">
-              <thead className="bg-slate-100">
+          )}
+        </EmptyState>
+      ) : (
+        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70">
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-left text-sm">
+              <thead className="bg-slate-50">
                 <tr>
-                  <th className="px-4 py-3 text-left">
-                    Created
-                  </th>
-                  <th className="px-4 py-3 text-left">
-                    Source
-                  </th>
-                  <th className="px-4 py-3 text-left">
-                    Person A
-                  </th>
-                  <th className="px-4 py-3 text-left">
-                    Person B
-                  </th>
-                  <th className="px-4 py-3 text-left">
-                    Score
-                  </th>
-                  <th className="px-4 py-3 text-left">
-                    Responses
-                  </th>
-                  <th className="px-4 py-3 text-left">
-                    Status
-                  </th>
-                  <th className="px-4 py-3 text-left">
-                    Details
-                  </th>
-                  <th className="px-4 py-3 text-left">
-                    Recovery
-                  </th>
+                  <Heading>Created</Heading>
+                  <Heading>Source</Heading>
+                  <Heading>Person A</Heading>
+                  <Heading>Person B</Heading>
+                  <Heading>Score</Heading>
+                  <Heading>Responses</Heading>
+                  <Heading>Status</Heading>
+                  <Heading>Details</Heading>
+                  <Heading>Recovery</Heading>
                 </tr>
               </thead>
 
-              <tbody className="divide-y">
-                {introductions.map((introduction) => {
+              <tbody className="divide-y divide-slate-100">
+                {filteredIntroductions.map((introduction) => {
                   const personA = peopleById.get(
-                    introduction.person_a_id,
+                    introduction.person_a_id
                   );
 
                   const personB = peopleById.get(
-                    introduction.person_b_id,
+                    introduction.person_b_id
                   );
 
                   const error =
@@ -250,115 +345,124 @@ export default async function IntroductionsPage({
                       !introduction.contacts_shared_at);
 
                   return (
-                    <tr key={introduction.id} className="align-top">
-                      <td className="whitespace-nowrap px-4 py-4">
-                        {formatDate(introduction.created_at)}
-                      </td>
+                    <tr
+                      key={introduction.id}
+                      className="align-top transition-colors hover:bg-slate-50/70"
+                    >
+                      <Cell className="whitespace-nowrap text-slate-600">
+                        {formatDateTime(
+                          introduction.created_at
+                        )}
+                      </Cell>
 
-                      <td className="px-4 py-4">
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                            introduction.source === "weekly"
-                              ? "bg-violet-100 text-violet-800"
-                              : introduction.source === "on_demand"
-                                ? "bg-sky-100 text-sky-800"
-                                : "bg-slate-100 text-slate-700"
-                          }`}
+                      <Cell>
+                        <StatusBadge
+                          tone={sourceTone(
+                            introduction.source ?? "manual"
+                          )}
                         >
                           {introduction.source ?? "manual"}
-                        </span>
-                      </td>
+                        </StatusBadge>
+                      </Cell>
 
-                      <td className="px-4 py-4">
-                        <div className="font-medium">
+                      <Cell>
+                        <div className="font-semibold text-slate-900">
                           {personA?.full_name ?? "Deleted"}
                         </div>
-                        <div className="text-slate-500">
+                        <div className="mt-0.5 text-xs text-slate-500">
                           {personA?.profile_code ?? "—"}
                         </div>
-                      </td>
+                      </Cell>
 
-                      <td className="px-4 py-4">
-                        <div className="font-medium">
+                      <Cell>
+                        <div className="font-semibold text-slate-900">
                           {personB?.full_name ?? "Deleted"}
                         </div>
-                        <div className="text-slate-500">
+                        <div className="mt-0.5 text-xs text-slate-500">
                           {personB?.profile_code ?? "—"}
                         </div>
-                      </td>
+                      </Cell>
 
-                      <td className="px-4 py-4 font-semibold">
+                      <Cell className="font-semibold">
                         {introduction.match_score}%
-                      </td>
+                      </Cell>
 
-                      <td className="px-4 py-4">
-                        <div>
-                          A: {introduction.person_a_response}
+                      <Cell>
+                        <div className="whitespace-nowrap">
+                          A:{" "}
+                          <span className="font-medium">
+                            {introduction.person_a_response}
+                          </span>
                         </div>
-                        <div>
-                          B: {introduction.person_b_response}
+                        <div className="whitespace-nowrap">
+                          B:{" "}
+                          <span className="font-medium">
+                            {introduction.person_b_response}
+                          </span>
                         </div>
-                      </td>
+                      </Cell>
 
-                      <td className="px-4 py-4">
-                        <span
-                          className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${statusClass(
-                            introduction.status,
-                          )}`}
+                      <Cell>
+                        <StatusBadge
+                          tone={statusTone(
+                            introduction.status
+                          )}
                         >
                           {introduction.status}
-                        </span>
-                      </td>
+                        </StatusBadge>
+                      </Cell>
 
-                      <td className="max-w-sm px-4 py-4">
+                      <Cell className="max-w-sm whitespace-normal">
                         {error ? (
                           <span className="text-red-700">
                             {error}
                           </span>
                         ) : introduction.contacts_shared_at ? (
-                          <span className="text-green-700">
+                          <span className="text-emerald-700">
                             Contacts shared{" "}
-                            {formatDate(
-                              introduction.contacts_shared_at,
+                            {formatDateTime(
+                              introduction.contacts_shared_at
                             )}
                           </span>
                         ) : (
                           <span className="text-slate-500">
                             Expires{" "}
-                            {formatDate(introduction.expires_at)}
+                            {formatDateTime(
+                              introduction.expires_at
+                            )}
                           </span>
                         )}
 
                         {introduction.last_retry_at && (
                           <div className="mt-1 text-xs text-slate-500">
                             Last retry{" "}
-                            {formatDate(
-                              introduction.last_retry_at,
+                            {formatDateTime(
+                              introduction.last_retry_at
                             )}
                           </div>
                         )}
-                      </td>
+                      </Cell>
 
-                      <td className="px-4 py-4">
+                      <Cell className="whitespace-normal">
                         {canRetryConsent && (
                           <form
                             action={retryConsent.bind(
                               null,
-                              introduction.id,
+                              introduction.id
                             )}
                           >
                             <button
                               type="submit"
-                              className="whitespace-nowrap rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700"
+                              className="whitespace-nowrap rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-600"
                             >
                               Retry consent (
                               {introduction.consent_retry_count}/
                               {MAX_RETRIES})
                             </button>
 
-                            <p className="mt-1 max-w-xs text-xs text-slate-500">
-                              Sends only the consent message that has no
-                              Meta message ID yet.
+                            <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">
+                              Sends only the consent message that
+                              has no Meta message ID yet.
                             </p>
                           </form>
                         )}
@@ -367,21 +471,21 @@ export default async function IntroductionsPage({
                           <form
                             action={retryContactShare.bind(
                               null,
-                              introduction.id,
+                              introduction.id
                             )}
                           >
                             <button
                               type="submit"
-                              className="whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-600"
+                              className="whitespace-nowrap rounded-full bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-800"
                             >
                               Retry contact share (
                               {introduction.contact_retry_count}/
                               {MAX_RETRIES})
                             </button>
 
-                            <p className="mt-1 max-w-xs text-xs text-slate-500">
-                              Sends only the missing contact message after
-                              mutual Yes.
+                            <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">
+                              Sends only the missing contact message
+                              after mutual Yes.
                             </p>
                           </form>
                         )}
@@ -401,15 +505,39 @@ export default async function IntroductionsPage({
                                   : "No automatic retry available."}
                             </span>
                           )}
-                      </td>
+                      </Cell>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-        )}
-      </div>
-    </main>
+        </div>
+      )}
+    </BackofficeShell>
+  );
+}
+
+function Heading({ children }: { children: React.ReactNode }) {
+  return (
+    <th className="whitespace-nowrap px-5 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-slate-500">
+      {children}
+    </th>
+  );
+}
+
+function Cell({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <td
+      className={`whitespace-nowrap px-5 py-4 text-sm text-slate-700 ${className}`}
+    >
+      {children}
+    </td>
   );
 }

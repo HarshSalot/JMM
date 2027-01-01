@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { BackofficeShell } from "@/components/backoffice/backoffice-shell";
+import {
+  Alert,
+  secondaryButtonClass,
+} from "@/components/backoffice/ui";
 import {
   PROFILE_PHOTO_BUCKET,
   type BiodataValues,
@@ -81,68 +86,42 @@ export default async function EditBiodataPage({
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 p-6 md:p-10">
-      <section className="mx-auto max-w-5xl">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/backoffice/profiles"
-            className="text-sm font-medium text-emerald-700 hover:underline"
+    <BackofficeShell
+      title={`Biodata for ${person.full_name}`}
+      description={`Profile ID: ${person.profile_code}. Add the detailed biodata and photograph used on the secure match biodata page.`}
+      actions={
+        <>
+          <form
+            action={previewBiodataPage.bind(null, person.id)}
           >
-            ← Profile management
+            <button
+              type="submit"
+              className={secondaryButtonClass}
+            >
+              Preview public biodata page ↗
+            </button>
+          </form>
+
+          <Link
+            href={`/backoffice/profiles/${person.id}/edit`}
+            className={secondaryButtonClass}
+          >
+            Edit basic profile
           </Link>
+        </>
+      }
+    >
+      {message && <Alert tone="success">{message}</Alert>}
 
-          <div className="flex flex-wrap items-center gap-2">
-            <form
-              action={previewBiodataPage.bind(null, person.id)}
-            >
-              <button
-                type="submit"
-                className="rounded-lg border border-emerald-700 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
-              >
-                Preview public biodata page ↗
-              </button>
-            </form>
+      {pageError && <Alert tone="error">{pageError}</Alert>}
 
-            <Link
-              href={`/backoffice/profiles/${person.id}/edit`}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              Edit basic profile
-            </Link>
-          </div>
-        </div>
-
-        <h1 className="mt-3 text-3xl font-bold text-slate-900">
-          Biodata for {person.full_name}
-        </h1>
-
-        <p className="mt-1 text-slate-600">
-          Profile ID: {person.profile_code}. Add the detailed biodata and
-          photograph used on the secure match biodata page.
-        </p>
-
-        {message && (
-          <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
-            {message}
-          </div>
-        )}
-
-        {pageError && (
-          <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-            {pageError}
-          </div>
-        )}
-
-        <div className="mt-6">
-          <BiodataForm
-            action={saveBiodata}
-            personId={person.id}
-            birthDate={person.date_of_birth}
-            biodata={biodata}
-            photoUrl={photoUrl}
-          />
-        </div>
-      </section>
-    </main>
+      <BiodataForm
+        action={saveBiodata}
+        personId={person.id}
+        birthDate={person.date_of_birth}
+        biodata={biodata}
+        photoUrl={photoUrl}
+      />
+    </BackofficeShell>
   );
 }

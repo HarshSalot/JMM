@@ -164,6 +164,78 @@ export async function updateProfile(
   );
 }
 
+export async function setProfileActive(
+  formData: FormData
+): Promise<void> {
+  const id = requiredText(formData, "id");
+  const active = formData.get("active") === "true";
+  const returnTo = safeProfilesReturnPath(
+    String(formData.get("returnTo") ?? "/backoffice/profiles")
+  );
+
+  const { error } = await supabaseAdmin
+    .from("persons")
+    .update({ active })
+    .eq("id", id)
+    .select("id")
+    .single();
+
+  if (error) {
+    redirect(
+      `${returnTo}${returnTo.includes("?") ? "&" : "?"}error=${encodeURIComponent(
+        error.message
+      )}`
+    );
+  }
+
+  revalidatePath("/backoffice");
+  revalidatePath("/backoffice/profiles");
+  revalidatePath("/backoffice/matches");
+
+  redirect(
+    `${returnTo}${returnTo.includes("?") ? "&" : "?"}message=${encodeURIComponent(
+      active
+        ? "Profile activated successfully."
+        : "Profile deactivated successfully."
+    )}`
+  );
+}
+
+const PROFILE_FILTER_KEYS = [
+  "q",
+  "city",
+  "country",
+  "gender",
+  "education",
+  "status",
+] as const;
+
+function safeProfilesReturnPath(value: string): string {
+  try {
+    const url = new URL(value, "http://internal.local");
+
+    if (url.pathname !== "/backoffice/profiles") {
+      return "/backoffice/profiles";
+    }
+
+    const params = new URLSearchParams();
+
+    for (const key of PROFILE_FILTER_KEYS) {
+      const current = url.searchParams.get(key)?.trim();
+
+      if (current) {
+        params.set(key, current);
+      }
+    }
+
+    const query = params.toString();
+
+    return `/backoffice/profiles${query ? `?${query}` : ""}`;
+  } catch {
+    return "/backoffice/profiles";
+  }
+}
+
 function parseProfileForm(
   formData: FormData
 ): ParsedForm {

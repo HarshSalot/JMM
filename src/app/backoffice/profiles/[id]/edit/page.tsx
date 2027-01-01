@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { BackofficeShell } from "@/components/backoffice/backoffice-shell";
+import { Alert, secondaryButtonClass } from "@/components/backoffice/ui";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 import { updateProfile } from "../../actions";
@@ -52,50 +54,31 @@ export default async function EditProfilePage({
     .maybeSingle();
 
   return (
-    <main className="min-h-screen bg-slate-100 p-6 md:p-10">
-      <section className="mx-auto max-w-5xl">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/backoffice/profiles"
-            className="text-sm font-medium text-emerald-700 hover:underline"
-          >
-            ← Profile management
-          </Link>
+    <BackofficeShell
+      title={`Edit ${profile.full_name}`}
+      description="Update this profile and its partner preferences."
+      actions={
+        <Link
+          href={`/backoffice/profiles/${id}/biodata`}
+          className={secondaryButtonClass}
+        >
+          Edit biodata &amp; photo
+        </Link>
+      }
+    >
+      {(pageError || preferenceError) && (
+        <Alert tone="error">
+          {pageError ??
+            `Preference error: ${preferenceError?.message}`}
+        </Alert>
+      )}
 
-          <Link
-            href={`/backoffice/profiles/${id}/biodata`}
-            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Edit biodata &amp; photo
-          </Link>
-        </div>
-
-        <h1 className="mt-3 text-3xl font-bold text-slate-900">
-          Edit {profile.full_name}
-        </h1>
-
-        <p className="mt-1 text-slate-600">
-          Update this profile and its partner preferences.
-        </p>
-
-        {(pageError || preferenceError) && (
-          <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-            {pageError ??
-              `Preference error: ${preferenceError?.message}`}
-          </div>
-        )}
-
-        <div className="mt-6">
-          <ProfileForm
-            action={updateProfile}
-            submitLabel="Save changes"
-            profile={profile as ProfileValues}
-            preferences={
-              preferences as PreferenceValues | null
-            }
-          />
-        </div>
-      </section>
-    </main>
+      <ProfileForm
+        action={updateProfile}
+        submitLabel="Save changes"
+        profile={profile as ProfileValues}
+        preferences={preferences as PreferenceValues | null}
+      />
+    </BackofficeShell>
   );
 }

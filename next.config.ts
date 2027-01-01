@@ -34,6 +34,10 @@ const legacyAdminRedirects: Array<{
     source: "/weekly-runs/:path*",
     destination: "/backoffice/weekly-runs/:path*",
   },
+  {
+    source: "/backoffice/database",
+    destination: "/backoffice/profiles",
+  },
 ];
 
 const nextConfig: NextConfig = {

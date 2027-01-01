@@ -54,6 +54,22 @@ export type MutualMatch = {
   candidateAcceptsSelected: DirectionalEvaluation;
 };
 
+export type RankedCandidate = {
+  candidate: PersonWithPreference;
+  score: number;
+  mutual: boolean;
+  selectedAcceptsCandidate: DirectionalEvaluation;
+  candidateAcceptsSelected: DirectionalEvaluation;
+  /** Criteria shown in the Find Matches comparison (Gender is hidden). */
+  visibleCriteria: CriterionResult[];
+  visiblePassed: number;
+};
+
+/**
+ * Labels that take part in matching but are not shown as comparison rows.
+ */
+const HIDDEN_CRITERION_LABELS = new Set(["Gender"]);
+
 export type MutualPairCandidate<
   T extends PersonWithPreference = PersonWithPreference
 > = {
@@ -175,7 +191,70 @@ export function findMutualMatches(
     );
 }
 
-function evaluateProfile(
+/**
+ * Lists every active candidate matching the selected person's preferred
+ * gender, evaluated against the selected person's preferences. Unlike
+ * findMutualMatches this does not hide near matches: every candidate is
+ * returned, ranked by visible criteria passed, then mutual fit, then score.
+ */
+export function findRankedCandidates(
+  selectedPerson: PersonWithPreference,
+  allPeople: PersonWithPreference[]
+): RankedCandidate[] {
+  const preferredGender = normalize(
+    selectedPerson.preferences.preferred_gender
+  );
+
+  return allPeople
+    .filter(
+      (candidate) =>
+        candidate.id !== selectedPerson.id &&
+        candidate.active &&
+        normalize(candidate.gender) === preferredGender
+    )
+    .map((candidate) => {
+      const selectedAcceptsCandidate = evaluateProfile(
+        candidate,
+        selectedPerson.preferences
+      );
+
+      const candidateAcceptsSelected = evaluateProfile(
+        selectedPerson,
+        candidate.preferences
+      );
+
+      const visibleCriteria =
+        selectedAcceptsCandidate.criteria.filter(
+          (criterion) =>
+            !HIDDEN_CRITERION_LABELS.has(criterion.label)
+        );
+
+      return {
+        candidate,
+        selectedAcceptsCandidate,
+        candidateAcceptsSelected,
+        visibleCriteria,
+        visiblePassed: visibleCriteria.filter(
+          (criterion) => criterion.passed
+        ).length,
+        mutual:
+          selectedAcceptsCandidate.passed &&
+          candidateAcceptsSelected.passed,
+        score: calculateMatchScore(selectedPerson, candidate),
+      };
+    })
+    .sort(
+      (first, second) =>
+        second.visiblePassed - first.visiblePassed ||
+        Number(second.mutual) - Number(first.mutual) ||
+        second.score - first.score ||
+        first.candidate.profile_code.localeCompare(
+          second.candidate.profile_code
+        )
+    );
+}
+
+export function evaluateProfile(
   profile: MatchPerson,
   preference: PartnerPreference
 ): DirectionalEvaluation {
@@ -253,7 +332,7 @@ function evaluateProfile(
   };
 }
 
-function calculateMatchScore(
+export function calculateMatchScore(
   firstPerson: MatchPerson,
   secondPerson: MatchPerson
 ): number {

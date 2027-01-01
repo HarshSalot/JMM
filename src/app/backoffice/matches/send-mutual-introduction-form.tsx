@@ -16,11 +16,9 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-700/20 transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      {pending
-        ? "Sending to both..."
-        : "Send to both for consent"}
+      {pending ? "Sending to both..." : "Send mutual request"}
     </button>
   );
 }
@@ -34,11 +32,11 @@ export function SendMutualIntroductionForm({
     null,
     personAId,
     personBId,
-    matchScore,
+    matchScore
   );
 
   return (
-    <form action={action}>
+    <form action={action} className="w-full">
       <SubmitButton />
     </form>
   );

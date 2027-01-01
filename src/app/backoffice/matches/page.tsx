@@ -1,17 +1,29 @@
 import Link from "next/link";
-import { SendRecommendationForm } from "./send-recommendation-form";
-import { SendMutualIntroductionForm } from "./send-mutual-introduction-form";
+
+import { BackofficeShell } from "@/components/backoffice/backoffice-shell";
+import {
+  Alert,
+  Card,
+  EmptyState,
+  StatusBadge,
+  primaryButtonClass,
+  selectClass,
+} from "@/components/backoffice/ui";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import {
   calculateAge,
   educationLabel,
-  findMutualMatches,
+  findRankedCandidates,
   formatValue,
   type CriterionResult,
   type MatchPerson,
   type PartnerPreference,
   type PersonWithPreference,
+  type RankedCandidate,
 } from "@/lib/matching";
+
+import { SendMutualIntroductionForm } from "./send-mutual-introduction-form";
+import { SendRecommendationForm } from "./send-recommendation-form";
 
 export const dynamic = "force-dynamic";
 
@@ -23,11 +35,10 @@ type PageProps = {
   }>;
 };
 
-export default async function MatchesPage({
+export default async function FindMatchesPage({
   searchParams,
 }: PageProps) {
- const { personId, message, error } =
-  await searchParams;
+  const { personId, message, error } = await searchParams;
 
   const [profilesResult, preferencesResult] =
     await Promise.all([
@@ -49,11 +60,10 @@ export default async function MatchesPage({
   const databaseError =
     profilesResult.error ?? preferencesResult.error;
 
-  const profiles =
-    (profilesResult.data ?? []) as MatchPerson[];
+  const profiles = (profilesResult.data ?? []) as MatchPerson[];
 
-  const preferences =
-    (preferencesResult.data ?? []) as PartnerPreference[];
+  const preferences = (preferencesResult.data ??
+    []) as PartnerPreference[];
 
   const preferencesByPerson = new Map(
     preferences.map((preference) => [
@@ -84,91 +94,50 @@ export default async function MatchesPage({
       )
     : undefined;
 
-  const matches = selectedPerson
-    ? findMutualMatches(
+  const candidates = selectedPerson
+    ? findRankedCandidates(
         selectedPerson,
         peopleWithPreferences
       )
     : [];
 
+  const mutualCount = candidates.filter(
+    (candidate) => candidate.mutual
+  ).length;
+
   return (
-    <main className="min-h-screen bg-slate-100 p-6 md:p-10">
-      <section className="mx-auto max-w-7xl">
-        <div className="rounded-2xl bg-white p-6 shadow-sm md:p-8">
-          <Link
-            href="/backoffice/profiles"
-            className="text-sm font-medium text-emerald-700 hover:underline"
-          >
-            ← Profile management
-          </Link>
+    <BackofficeShell
+      title="Find Matches"
+      description="Pick a person to see every active candidate ranked against their partner preferences."
+    >
+      {message && <Alert tone="success">{message}</Alert>}
 
-          <Link
-  href="/backoffice/messages"
-  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
->
-  Message history
-</Link>
+      {error && <Alert tone="error">{error}</Alert>}
 
-<Link
-  href="/backoffice/introductions"
-  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
->
-  Introductions
-</Link>
+      {databaseError && (
+        <Alert tone="error">
+          Database error: {databaseError.message}
+        </Alert>
+      )}
 
-<Link
-  href="/backoffice/weekly-runs"
-  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
->
-  Weekly runs
-</Link>
+      <Card>
+        <form
+          method="get"
+          className="flex flex-col gap-3 sm:flex-row sm:items-end"
+        >
+          <label className="block min-w-0 flex-1">
+            <span className="text-sm font-medium text-slate-700">
+              Selected person
+            </span>
 
-<Link
-  href="/backoffice"
-  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:bg-slate-100"
->
-  Admin dashboard
-</Link>
-
-          <h1 className="mt-3 text-3xl font-bold text-slate-900">
-            Mutual matching
-          </h1>
-
-          <p className="mt-2 max-w-3xl text-slate-600">
-            Select a person to find candidates where both
-            profiles satisfy each other&apos;s requirements.
-          </p>
-
-          {message && (
-            <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">
-              {message}
-            </div>
-          )}
-
-          {error && (
-            <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-              {error}
-            </div>
-          )}
-
-          {databaseError && (
-            <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-              Database error: {databaseError.message}
-            </div>
-          )}
-
-          <form
-            method="get"
-            className="mt-6 flex flex-col gap-3 sm:flex-row"
-          >
             <select
               name="personId"
               defaultValue={personId ?? ""}
-              className="min-w-72 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900"
+              className={`mt-1.5 ${selectClass}`}
               required
             >
               <option value="" disabled>
-                Select Person A
+                Select a person
               </option>
 
               {peopleWithPreferences.map((person) => (
@@ -177,167 +146,99 @@ export default async function MatchesPage({
                 </option>
               ))}
             </select>
+          </label>
 
-            <button
-              type="submit"
-              className="rounded-lg bg-emerald-700 px-5 py-2.5 font-semibold text-white hover:bg-emerald-800"
-            >
-              Find mutual matches
-            </button>
-          </form>
-        </div>
+          <button
+            type="submit"
+            className={`${primaryButtonClass} shrink-0 sm:min-w-32`}
+          >
+            Search
+          </button>
+        </form>
+      </Card>
 
-        {selectedPerson && (
-          <>
-            <SelectedProfile person={selectedPerson} />
+      {selectedPerson && (
+        <>
+          <SelectedProfileCard person={selectedPerson} />
 
-            <div className="mt-8 flex items-end justify-between gap-4">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900">
-                  Qualified matches
-                </h2>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                Candidates
+              </h2>
 
-                <p className="mt-1 text-slate-600">
-                  {matches.length} mutual{" "}
-                  {matches.length === 1 ? "match" : "matches"}{" "}
-                  found for {selectedPerson.full_name}.
-                </p>
-              </div>
+              <p className="mt-1 text-sm text-slate-600">
+                {candidates.length}{" "}
+                {candidates.length === 1
+                  ? "candidate"
+                  : "candidates"}{" "}
+                for {selectedPerson.full_name} ·{" "}
+                {mutualCount} mutual{" "}
+                {mutualCount === 1 ? "match" : "matches"}
+              </p>
             </div>
 
-            {matches.length === 0 ? (
-              <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900">
-                No profile currently satisfies all preferences
-                in both directions.
-              </div>
-            ) : (
-              <div className="mt-5 grid gap-6">
-                {matches.map((match) => (
-                  <article
-                    key={match.candidate.id}
-                    className="overflow-hidden rounded-2xl bg-white shadow-sm"
-                  >
-                    <div className="flex flex-col gap-4 border-b border-slate-200 p-6 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <p className="text-sm font-semibold text-emerald-700">
-                          {match.candidate.profile_code}
-                        </p>
-
-                        <h3 className="mt-1 text-2xl font-bold text-slate-900">
-                          {match.candidate.full_name}
-                        </h3>
-
-                        <p className="mt-2 text-slate-600">
-                          {calculateAge(
-                            match.candidate.date_of_birth
-                          )}{" "}
-                          years · {match.candidate.height_cm} cm ·{" "}
-                          {formatValue(match.candidate.diet)}
-                        </p>
-
-                        <p className="mt-1 text-slate-600">
-                          {match.candidate.job_title} ·{" "}
-                          {match.candidate.city},{" "}
-                          {match.candidate.country}
-                        </p>
-
-                        <p className="mt-1 text-slate-600">
-                          {match.candidate.education_detail}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-col items-start gap-3 sm:items-end">
-                        <div className="rounded-full bg-emerald-100 px-4 py-2 text-lg font-bold text-emerald-800">
-                          {match.score}% match
-                        </div>
-
-                        <Link
-                          href={`/backoffice/profiles/${match.candidate.id}/edit`}
-                          className="text-sm font-semibold text-emerald-700 hover:underline"
-                        >
-                          Review profile
-                        </Link>
-                      </div>
-                    </div>
-
-                    <div className="grid gap-6 p-6 lg:grid-cols-2">
-                      <CriteriaList
-                        title={`${selectedPerson.full_name} accepts ${match.candidate.full_name}`}
-                        criteria={
-                          match.selectedAcceptsCandidate.criteria
-                        }
-                      />
-
-                      <CriteriaList
-                        title={`${match.candidate.full_name} accepts ${selectedPerson.full_name}`}
-                        criteria={
-                          match.candidateAcceptsSelected.criteria
-                        }
-                      />
-                    </div>
-
-                    <div className="border-t border-slate-200 bg-slate-50 px-6 py-4 text-sm text-slate-600">
-                       <div className="border-t border-slate-200 bg-slate-50 px-6 py-4">
-  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <p className="font-semibold text-slate-900">
-        Send through WhatsApp
-      </p>
-
-      <p className="mt-1 text-sm text-slate-600">
-        Contact information remains hidden from the candidate
-        summary.
-      </p>
-    </div>
-
-    <SendRecommendationForm
-      selectedPersonId={selectedPerson.id}
-      selectedPersonName={selectedPerson.full_name}
-      candidateId={match.candidate.id}
-    />
-
-    <SendMutualIntroductionForm
-  personAId={selectedPerson.id}
-  personBId={match.candidate.id}
-  matchScore={match.score}
-/>
-  </div>
-</div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-
-        {!selectedPerson && personId && (
-          <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-            The selected person was not found or does not have
-            preferences.
+            <Link
+              href="/backoffice/profiles"
+              className="text-sm font-semibold text-emerald-700 hover:underline"
+            >
+              Manage Profiles →
+            </Link>
           </div>
-        )}
-      </section>
-    </main>
+
+          {candidates.length === 0 ? (
+            <EmptyState
+              title="No candidates found"
+              description={`No active profiles currently match ${selectedPerson.full_name}'s preferred gender and have partner preferences saved.`}
+            />
+          ) : (
+            <div className="grid gap-6">
+              {candidates.map((candidate) => (
+                <CandidateCard
+                  key={candidate.candidate.id}
+                  selectedPerson={selectedPerson}
+                  ranked={candidate}
+                />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {!selectedPerson && personId && (
+        <Alert tone="error">
+          The selected person was not found, is inactive, or does
+          not have partner preferences.
+        </Alert>
+      )}
+    </BackofficeShell>
   );
 }
 
-function SelectedProfile({
+function SelectedProfileCard({
   person,
 }: {
   person: PersonWithPreference;
 }) {
   return (
-    <section className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
-      <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">
-        Person A
-      </p>
+    <Card className="border border-emerald-100 bg-emerald-50/60 ring-emerald-100">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700">
+            Selected person
+          </p>
 
-      <h2 className="mt-1 text-2xl font-bold text-slate-900">
-        {person.full_name}
-      </h2>
+          <h2 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+            {person.full_name}
 
-      <div className="mt-4 grid gap-3 text-sm text-slate-700 sm:grid-cols-2 lg:grid-cols-4">
+            <span className="ml-2 align-middle text-sm font-medium text-slate-500">
+              {person.profile_code}
+            </span>
+          </h2>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <SummaryItem
           label="Profile"
           value={`${calculateAge(
@@ -386,7 +287,204 @@ function SelectedProfile({
           )}
         />
       </div>
-    </section>
+    </Card>
+  );
+}
+
+function CandidateCard({
+  selectedPerson,
+  ranked,
+}: {
+  selectedPerson: PersonWithPreference;
+  ranked: RankedCandidate;
+}) {
+  const candidate = ranked.candidate;
+
+  const candidatePassed =
+    ranked.candidateAcceptsSelected.criteria.filter(
+      (criterion) => criterion.passed
+    ).length;
+
+  const totalCriteria =
+    ranked.candidateAcceptsSelected.criteria.length;
+
+  const reviewHref =
+    `/backoffice/matches/review/${candidate.id}` +
+    `?personId=${encodeURIComponent(selectedPerson.id)}`;
+
+  return (
+    <article className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70">
+      <header className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700">
+            Match candidate
+          </p>
+
+          <h3 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+            {selectedPerson.full_name} &amp;{" "}
+            {candidate.full_name}
+          </h3>
+
+          <p className="mt-1 text-sm text-slate-500">
+            {selectedPerson.profile_code} ·{" "}
+            {candidate.profile_code}
+          </p>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
+              {ranked.score}% match
+            </span>
+
+            {ranked.mutual ? (
+              <StatusBadge tone="emerald">
+                Mutual match ✓
+              </StatusBadge>
+            ) : (
+              <StatusBadge tone="amber">
+                Not mutual
+              </StatusBadge>
+            )}
+
+            <span className="text-xs text-slate-500">
+              {candidate.full_name}&apos;s preferences:{" "}
+              {candidatePassed}/{totalCriteria}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
+          <a
+            href={reviewHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50"
+          >
+            Review profile ↗
+          </a>
+
+          <p className="text-xs text-slate-500">
+            Opens {candidate.full_name}&apos;s public biodata
+          </p>
+        </div>
+      </header>
+
+      <section className="p-5 sm:p-6">
+        <h4 className="text-sm font-semibold text-slate-900">
+          {selectedPerson.full_name}&apos;s preferences for{" "}
+          {candidate.full_name}
+        </h4>
+
+        <CriteriaTable
+          candidateName={candidate.full_name}
+          criteria={ranked.visibleCriteria}
+        />
+      </section>
+
+      <footer className="border-t border-slate-100 bg-slate-50/70 px-5 py-5 sm:px-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-md text-sm text-slate-600">
+            <p className="font-semibold text-slate-900">
+              Send through WhatsApp
+            </p>
+
+            <p className="mt-1 leading-6">
+              A mutual request asks both people for consent;
+              contact details are shared only after both accept.
+            </p>
+          </div>
+
+          <div className="flex w-full flex-col gap-2 sm:w-64">
+            <SendMutualIntroductionForm
+              personAId={selectedPerson.id}
+              personBId={candidate.id}
+              matchScore={ranked.score}
+            />
+
+            <SendRecommendationForm
+              selectedPersonId={selectedPerson.id}
+              candidateId={candidate.id}
+              recipientRole="personA"
+              recipientName={selectedPerson.full_name}
+            />
+
+            <SendRecommendationForm
+              selectedPersonId={selectedPerson.id}
+              candidateId={candidate.id}
+              recipientRole="candidate"
+              recipientName={candidate.full_name}
+            />
+          </div>
+        </div>
+      </footer>
+    </article>
+  );
+}
+
+function CriteriaTable({
+  candidateName,
+  criteria,
+}: {
+  candidateName: string;
+  criteria: CriterionResult[];
+}) {
+  return (
+    <div className="mt-3 overflow-x-auto rounded-xl ring-1 ring-slate-200/70">
+      <table className="w-full min-w-[28rem] text-left text-sm">
+        <thead className="bg-slate-50">
+          <tr>
+            <th className="px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Criteria
+            </th>
+            <th className="px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+              {candidateName}
+            </th>
+            <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+              Result
+            </th>
+          </tr>
+        </thead>
+
+        <tbody className="divide-y divide-slate-100">
+          {criteria.map((criterion) => (
+            <tr
+              key={criterion.label}
+              className={
+                criterion.passed ? "" : "bg-red-50/40"
+              }
+            >
+              <td className="px-4 py-3 align-top">
+                <p className="font-semibold text-slate-900">
+                  {criterion.label}
+                </p>
+
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Expected {criterion.expected}
+                </p>
+              </td>
+
+              <td className="px-4 py-3 align-top font-medium text-slate-700">
+                {criterion.actual}
+              </td>
+
+              <td className="px-4 py-3 text-right align-top">
+                <span
+                  aria-label={
+                    criterion.passed ? "Matches" : "Does not match"
+                  }
+                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold ${
+                    criterion.passed
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-red-100 text-red-700"
+                  }`}
+                >
+                  {criterion.passed ? "✓" : "✗"}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -399,53 +497,14 @@ function SummaryItem({
 }) {
   return (
     <div>
-      <p className="font-medium text-slate-500">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
+        {label}
+      </p>
+
       <p className="mt-0.5 font-semibold text-slate-900">
         {value}
       </p>
     </div>
-  );
-}
-
-function CriteriaList({
-  title,
-  criteria,
-}: {
-  title: string;
-  criteria: CriterionResult[];
-}) {
-  return (
-    <section>
-      <h4 className="font-semibold text-slate-900">
-        {title}
-      </h4>
-
-      <div className="mt-3 space-y-2">
-        {criteria.map((criterion) => (
-          <div
-            key={criterion.label}
-            className="flex items-start justify-between gap-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm"
-          >
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-emerald-700">
-                ✓
-              </span>
-
-              <span className="font-medium text-slate-800">
-                {criterion.label}
-              </span>
-            </div>
-
-            <span className="text-right text-slate-600">
-              {criterion.actual}{" "}
-              <span className="text-slate-400">
-                / {criterion.expected}
-              </span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 
