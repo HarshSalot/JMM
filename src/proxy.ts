@@ -4,11 +4,26 @@ function unauthorizedResponse() {
   return new NextResponse("Administrator authentication required.", {
     status: 401,
     headers: {
-      "WWW-Authenticate": 'Basic realm="Jain Match Demo", charset="UTF-8"',
+      "WWW-Authenticate": 'Basic realm="Jain Match Backoffice", charset="UTF-8"',
       "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow, noarchive",
     },
   });
 }
+
+// Public-facing pages. Everything else, including /backoffice and any
+// unknown route, requires administrator credentials.
+const PUBLIC_PAGES = new Set([
+  "/",
+  "/main",
+  "/privacy",
+  "/terms",
+]);
+
+// Assets referenced by the public pages. The matcher below excludes the
+// Next.js build output and icon/robots files; these are the content
+// folders under /public.
+const PUBLIC_ASSET_PREFIXES = ["/images/", "/videos/", "/og/"];
 
 const PUBLIC_MACHINE_PATHS = new Set([
   "/api/whatsapp/webhook",
@@ -22,14 +37,29 @@ function isPublicBiodataPath(pathname: string) {
   return /^\/match\/[^/]+\/?$/.test(pathname);
 }
 
+function isPublicPath(pathname: string) {
+  const normalized =
+    pathname.length > 1 && pathname.endsWith("/")
+      ? pathname.slice(0, -1)
+      : pathname;
+
+  return (
+    PUBLIC_PAGES.has(normalized) ||
+    PUBLIC_MACHINE_PATHS.has(pathname) ||
+    isPublicBiodataPath(pathname) ||
+    PUBLIC_ASSET_PREFIXES.some((prefix) =>
+      pathname.startsWith(prefix),
+    )
+  );
+}
+
 export function proxy(request: NextRequest) {
-  if (
-    PUBLIC_MACHINE_PATHS.has(request.nextUrl.pathname) ||
-    isPublicBiodataPath(request.nextUrl.pathname)
-  ) {
-    // These routes validate their own credentials (Meta signature,
-    // Cron Bearer secret, or a private biodata token) before doing
-    // any work.
+  const { pathname } = request.nextUrl;
+
+  if (isPublicPath(pathname)) {
+    // Public pages are static; machine routes validate their own
+    // credentials (Meta signature or Cron Bearer secret) and the
+    // biodata page validates its private token.
     return NextResponse.next();
   }
 
@@ -77,7 +107,14 @@ export function proxy(request: NextRequest) {
       return unauthorizedResponse();
     }
 
-    return NextResponse.next();
+    const response = NextResponse.next();
+    // Keep the administrative area out of search indexes even if a
+    // link to it is ever shared.
+    response.headers.set(
+      "X-Robots-Tag",
+      "noindex, nofollow, noarchive",
+    );
+    return response;
   } catch {
     return unauthorizedResponse();
   }
