@@ -16,6 +16,7 @@ function unauthorizedResponse() {
 const PUBLIC_PAGES = new Set([
   "/",
   "/main",
+  "/main/register",
   "/privacy",
   "/terms",
 ]);

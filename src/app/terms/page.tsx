@@ -26,12 +26,13 @@ export default function TermsPage() {
           What Jain Match does
         </h2>
         <p className="mt-2">
-          Jain Match is a personal matchmaking service for Jain
-          families and individuals. We handpick and facilitate
-          introductions based on the preferences you share. Profiles
-          are never publicly browsable, and creating an account or
-          browsing profiles on this website is not part of the
-          service.
+          Jain Match (JMM) connects Jain individuals for marriage and
+          supports them through their partner search. You can
+          register on WhatsApp or through the website, and our team
+          reviews every registration within 24 hours. Our matching
+          system then finds suitable matches, which are sent to you
+          on WhatsApp. Profiles are never publicly browsable, and
+          contact details are shared only after both sides accept.
         </p>
       </section>
 
@@ -40,10 +41,9 @@ export default function TermsPage() {
           No guarantee of a match
         </h2>
         <p className="mt-2">
-          While we take care to suggest genuinely suitable
-          introductions, Jain Match cannot guarantee a match or
-          marriage. Final decisions always rest with the individuals
-          and families involved.
+          While we work to bring you genuinely suitable matches, Jain
+          Match cannot guarantee a match or marriage. Final decisions
+          always rest with the individuals and families involved.
         </p>
       </section>
 
@@ -57,6 +57,20 @@ export default function TermsPage() {
           consent. Background verification, communication and
           decisions are the responsibility of the individuals and
           families involved.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="text-base font-semibold text-slate-900">
+          Limitation of responsibility
+        </h2>
+        <p className="mt-2">
+          Jain Match does not verify family background, education,
+          income, health or other details shared by users, and is not
+          responsible for any mishap — loss, fraud, dispute or
+          inconvenience — that may arise during or after the
+          matchmaking process. We encourage you to take your time and
+          do your own due diligence before proceeding.
         </p>
       </section>
 

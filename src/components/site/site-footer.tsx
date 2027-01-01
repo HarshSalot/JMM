@@ -21,9 +21,7 @@ export function SiteFooter() {
               <BrandMark className="h-11 w-11" />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-6 text-slate-600">
-              {siteConfig.tagline} Jain Match is a personal
-              matchmaking service for Jain families and individuals
-              in India and abroad.
+              {siteConfig.footer.blurb}
             </p>
           </div>
 
@@ -42,6 +40,14 @@ export function SiteFooter() {
                   </a>
                 </li>
               ))}
+              <li>
+                <Link
+                  href="/main/register"
+                  className="font-medium text-emerald-700 transition-colors hover:text-emerald-800"
+                >
+                  Register
+                </Link>
+              </li>
             </ul>
           </div>
 

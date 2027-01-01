@@ -10,9 +10,9 @@
 
 export const siteConfig = {
   brand: "Jain Match",
-  tagline: "Personal Jain matchmaking, built on trust and tradition.",
+  tagline: "Jain-only matchmaking, on WhatsApp and online.",
   description:
-    "Jain Match is a personal matchmaking service for Jain families and individuals in India and abroad. Private biodata, handpicked introductions and contact shared only after a mutual yes.",
+    "Jain Match (JMM) is a Jain-only matchmaking service that works on WhatsApp and the web. Register in minutes, get approved within 24 hours, and receive suitable matches found by our matching system. Contact details are shared only when both sides accept.",
 
   contact: {
     // TODO: replace placeholders with the real contact details.
@@ -38,27 +38,28 @@ export const siteConfig = {
   ],
 
   hero: {
-    eyebrow: "Jain-only personal matchmaking",
+    eyebrow: "Jain-only matchmaking on WhatsApp & online",
     titleLead: "Finding the right life partner,",
     titleAccent: "the Jain way.",
     description:
-      "Jain Match is a personal matchmaking service for Jain families and individuals. We take time to understand you, then handpick introductions that respect your values, your family and your preferences — privately, and with consent.",
-    primaryCta: "Start a conversation",
+      "Jain Match is a Jain-only matchmaking service that works on WhatsApp and right here on our website. Register in minutes, get approved within 24 hours, and let our matching system find suitable profiles from our Jain network — privately, and with your consent.",
+    primaryCta: "Register on website",
+    whatsappCta: "Register on WhatsApp",
     secondaryCta: "See how it works",
     chips: [
       "Jain-only network",
-      "Private by default",
-      "Personal matchmaker",
+      "Works on WhatsApp & web",
+      "Contacts shared only on mutual yes",
     ],
     promise: {
       eyebrow: "A more thoughtful way to meet",
-      title: "Personal introductions, never a public directory.",
+      title: "Smart matching, never a public directory.",
       points: [
         "Your biodata stays private",
-        "Matches handpicked by a real matchmaker",
-        "Contact shared only after a mutual yes",
+        "Matches found by our matching system",
+        "Contacts shared only when both sides accept",
       ],
-      footnote: "No browsing. No unwanted messages.",
+      footnote: "No app. No profile browsing.",
     },
   },
 
@@ -66,7 +67,7 @@ export const siteConfig = {
     eyebrow: "How it works",
     title: "See the whole journey, from first hello to family introduction",
     description:
-      "A short walkthrough of how Jain Match works — what happens after you reach out, how matches are curated, and how your privacy is protected at every step.",
+      "A short walkthrough of how Jain Match works — how registration and approval happen on WhatsApp and the website, how matches reach you, and how your privacy is protected at every step.",
     // Leave both URLs empty to show the polished "coming soon" poster.
     // YouTube: paste a full watch/short/youtu.be link (unlisted is fine).
     // Local file: upload to public/videos/ and set mp4Url, e.g. "/videos/how-it-works.mp4".
@@ -79,63 +80,89 @@ export const siteConfig = {
     placeholderBody:
       "We're putting the finishing touches on a short video that walks you through the full process.",
     chapters: [
-      "First conversation",
-      "Share your biodata",
-      "Curated matches",
-      "Mutual yes",
-      "Families connect",
+      'Register with "hi" or online',
+      "Approved in 24 hrs",
+      "Weekly & on-demand matches",
+      "7 days to respond",
+      "Contacts on mutual yes",
     ],
   },
 
   steps: [
     {
-      title: "Reach out",
+      title: "Reach out your way",
       description:
-        "Send us a WhatsApp message, call, or email. We start with a relaxed, no-pressure conversation.",
+        'Register right here on the website, or simply send "hi" to our WhatsApp number. No app to download, and no account needed.',
     },
     {
-      title: "Share your story",
+      title: "We review and approve in 24 hours",
       description:
-        "Tell us about yourself, your family and what you're looking for. Your biodata and preferences stay strictly private.",
+        "Share your details and what you're looking for in a partner. Our team reviews every registration and you'll be approved within 24 hours — you'll hear from us on WhatsApp.",
     },
     {
-      title: "We curate matches",
+      title: "Get matched by our matching system",
       description:
-        "Our matchmaker studies every preference and handpicks a small number of genuinely suitable profiles for you.",
+        "Once you have access, our matching system searches all Jain profiles and sends suitable matches to you on WhatsApp — no scrolling or searching needed.",
     },
     {
-      title: "Mutual consent",
+      title: "Accept or decline within 7 days",
       description:
-        "When there is interest on both sides, biodata is shared privately and we confirm a mutual yes before contact details move.",
+        "Every match arrives as a request on WhatsApp. You have 7 days to accept or decline. Up to 5 matches can be waiting at a time — as you clear them, more can be sent.",
     },
     {
-      title: "Meet with confidence",
+      title: "Contacts shared on mutual yes",
       description:
-        "Families connect directly when both are ready, with our matchmaker available for guidance along the way.",
+        "When both sides accept, we share contact numbers with each other on WhatsApp so you can talk directly.",
+    },
+    {
+      title: "Move forward with confidence",
+      description:
+        "Take the conversation forward at your own pace. We're here for any questions about the process, and we encourage families to verify details and get to know each other. Final decisions always rest with the individuals and families involved.",
     },
   ],
 
+  matchFlows: {
+    eyebrow: "Two ways to receive matches",
+    title: "Weekly matches, or request one whenever you're ready.",
+    items: [
+      {
+        tag: "Weekly matches",
+        icon: "calendar",
+        title: "Sent to you automatically every week",
+        description:
+          "Every week, our matching system picks suitable matches for you from all Jain profiles and sends them to you on WhatsApp. Accept or decline each match within 7 days.",
+      },
+      {
+        tag: "Request anytime",
+        icon: "chat",
+        title: 'Just send "hi" on WhatsApp',
+        description:
+          'Send "hi" on WhatsApp whenever you\'d like another match. If a suitable profile is found, a request goes to both sides on WhatsApp. Once both accept, contact details are shared.',
+      },
+    ],
+  },
+
   privacyNote:
-    "Profiles are never publicly browsable. Every introduction is personal, handpicked and shared only with your consent.",
+    "Profiles are never publicly browsable. Registration, matches and approvals all happen privately, and contact details are shared only after a mutual yes.",
 
   values: [
     {
       icon: "shield",
       title: "Privacy comes first",
       description:
-        "Your biodata, photos and contact details are never public. We share them only where there is a mutual yes.",
+        "Your biodata, photos and contact details are never public. We share them only when both sides accept.",
     },
     {
-      icon: "sparkles",
+      icon: "flower",
       title: "Rooted in Jain values",
       description:
         "We understand Jain families, traditions, communities and the expectations that come with them.",
     },
     {
-      icon: "users",
-      title: "A real person, not just an algorithm",
+      icon: "sparkles",
+      title: "Smart matching, without the endless search",
       description:
-        "Compatibility tools help us shortlist, but a matchmaker who knows your story makes the final call.",
+        "Our matching system looks across all Jain profiles and brings suitable matches to you — no endless scrolling or searching.",
     },
     {
       icon: "badge",
@@ -150,7 +177,7 @@ export const siteConfig = {
       icon: "map",
       title: "Jain families across India",
       description:
-        "Personal matchmaking for families in Gujarat, Maharashtra, Rajasthan, Delhi, Karnataka and beyond.",
+        "Matchmaking for families in Gujarat, Maharashtra, Rajasthan, Delhi, Karnataka and beyond.",
     },
     {
       icon: "globe",
@@ -177,21 +204,21 @@ export const siteConfig = {
   testimonials: [
     {
       quote:
-        "The process felt personal from the first call. We never had to scroll through a website or share our details with strangers.",
+        "We sent 'hi' on WhatsApp and were approved the next day. The weekly match we received was already a great fit.",
       name: "Family of a bride",
       context: "Ahmedabad",
       placeholder: true,
     },
     {
       quote:
-        "Our matchmaker understood exactly what our son was looking for. The first introduction was already a great fit.",
+        "The matches sent to us understood what our son was looking for. The first match we accepted turned out to be genuinely compatible.",
       name: "Parents",
       context: "Mumbai",
       placeholder: true,
     },
     {
       quote:
-        "Moving back to India made things complicated. Jain Match introduced us to a family who understood our situation.",
+        "Moving back to India made things complicated. The match sent to us came from a family who understood our situation.",
       name: "NRI couple",
       context: "London",
       placeholder: true,
@@ -202,44 +229,87 @@ export const siteConfig = {
     {
       question: "Can I browse profiles on this website?",
       answer:
-        "No. Jain Match is a personal matchmaking service, not a public directory. You share your preferences with us and we handpick introductions for you. No profile is ever browsable online.",
+        "No. Registration, matches and approvals happen privately on WhatsApp and the website, and no profile is ever shown publicly. You tell us what you're looking for and our matching system finds suitable matches for you.",
     },
     {
-      question: "How is my biodata protected?",
+      question: "Do I need to download an app or create a website account?",
       answer:
-        "Your biodata, photos and contact information are stored securely and shared privately, only with your consent. Contact details are exchanged only after a mutual yes.",
+        'No. You can register on WhatsApp by sending "hi", or fill in the registration form on this website. There is no app to download and no public profile to browse.',
+    },
+    {
+      question: "How do I register?",
+      answer:
+        'Send "hi" to our WhatsApp number, or use the registration form on this website. Share your details and what you\'re looking for in a partner. Our team reviews every registration and you\'ll be approved within 24 hours — you\'ll get the confirmation on WhatsApp.',
     },
     {
       question: "How are matches chosen?",
       answer:
-        "We combine our compatibility framework with the judgement of an experienced matchmaker. Every suggestion is reviewed against your preferences, values and family expectations before it reaches you.",
+        "Our matching system searches all Jain profiles and finds suitable matches for you. You don't need to browse or search through profiles yourself — suitable matches are sent to you on WhatsApp.",
     },
     {
-      question: "How do we get started?",
+      question: "How will I receive matches?",
       answer:
-        "Message us on WhatsApp, call, or email. We'll schedule a short, confidential call to understand you and explain how the process works.",
+        'There are two ways. Every week, our matching system sends suitable matches to you on WhatsApp automatically. You can also request a match anytime by sending "hi" on WhatsApp — if a suitable profile is found, both sides receive a request to approve.',
     },
     {
-      question: "Do you work with NRI families and second marriages?",
+      question:
+        "How long do I have to respond, and how many matches can I have?",
       answer:
-        "Yes. We work with Jain families across India and abroad, including NRI families and individuals seeking a second marriage. Please mention it on your first call so we can match you appropriately.",
+        "You have 7 days to accept or decline each match. Up to 5 matches can be waiting at a time, and you can receive more as you clear them.",
+    },
+    {
+      question: "When are contact details shared?",
+      answer:
+        "Only when both sides accept. We then share contact numbers with each other on WhatsApp so you can talk directly.",
+    },
+    {
+      question: "What is Jain Match responsible for?",
+      answer:
+        "JMM's role is to connect Jain individuals and support them through their partner search — from registration and matching to sharing contact details once both sides accept. We do not verify backgrounds or guarantee a match, and we are not responsible for any mishap during or after the process. We recommend that individuals and families verify details and get to know each other before deciding.",
     },
     {
       question: "What are your fees?",
       answer:
         "We discuss fees transparently on your first call, after understanding what you're looking for. There is no charge to start a conversation.",
     },
+    {
+      question: "Do you work with NRI families and second marriages?",
+      answer:
+        "Yes. We work with Jain families across India and abroad, including NRI families and individuals seeking a second marriage. Please mention it on your first call so we can match you appropriately.",
+    },
   ],
 
+  disclaimer: {
+    eyebrow: "A note on trust and responsibility",
+    title: "How we support you — and what stays in your hands",
+    body: "Jain Match (JMM) exists to connect Jain individuals for marriage and to support them throughout their search journey. We help with registration, matching and introductions, and we stay available for questions about the process. JMM does not verify family background, education, income, health or other details shared by users, and is not responsible for any mishap — loss, fraud, dispute or inconvenience — that may arise during or after the matchmaking process. Every decision to proceed belongs to the individuals and families involved, and we encourage you to take your time and do your own due diligence.",
+  },
+
+  registerPage: {
+    badge: "Registration",
+    title: "Registration form coming soon",
+    description:
+      'Our online registration form is being set up. Until then, you can register on WhatsApp in under a minute — just send "hi" to our number.',
+    steps: [
+      'Send "hi" on WhatsApp',
+      "Share your details and what you're looking for in a partner",
+      "Get approved within 24 hours on WhatsApp",
+    ],
+    cta: "Register on WhatsApp",
+    note: 'Already registered? Send "hi" on WhatsApp to open your match menu.',
+  },
+
   footer: {
+    blurb:
+      "Jain-only matchmaking, on WhatsApp and online. Register in minutes and let our matching system find suitable matches for you.",
     disclaimer:
-      "Jain Match facilitates introductions only. Background verification, communication and final decisions rest with the individuals and families involved.",
+      "Jain Match (JMM) helps connect Jain individuals and supports them in their partner search. JMM does not verify user details and is not responsible for any mishap, loss or dispute arising during or after the matchmaking process. Final decisions rest with the individuals and families involved.",
   },
 };
 
 export const contactLinks = {
   whatsapp: `https://wa.me/${siteConfig.contact.whatsappNumber}?text=${encodeURIComponent(
-    "Jai Jinendra! I'd like to know more about Jain Match matchmaking.",
+    "hi",
   )}`,
   phone: `tel:${siteConfig.contact.phoneNumber}`,
   email: `mailto:${siteConfig.contact.email}`,

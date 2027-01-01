@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { contactLinks, siteConfig } from "@/content/site-config";
 
 import {
@@ -52,27 +54,35 @@ export function Hero() {
             {hero.description}
           </p>
 
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link
+              href="/main/register"
+              className="inline-flex items-center justify-center gap-2.5 rounded-full bg-emerald-700 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-800 hover:shadow-emerald-800/25 sm:text-base"
+            >
+              {hero.primaryCta}
+              <ArrowRightIcon className="h-4 w-4" />
+            </Link>
+
             <a
               href={contactLinks.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2.5 rounded-full bg-emerald-700 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-emerald-700/20 transition hover:bg-emerald-800 hover:shadow-emerald-800/25 sm:text-base"
+              className="inline-flex items-center justify-center gap-2.5 rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 transition hover:border-emerald-300 hover:bg-emerald-50 sm:text-base"
             >
-              <WhatsAppIcon className="h-5 w-5" />
-              {hero.primaryCta}
-            </a>
-
-            <a
-              href="#video"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-semibold text-slate-800 transition hover:border-emerald-300 hover:bg-emerald-50 sm:text-base"
-            >
-              {hero.secondaryCta}
-              <ArrowRightIcon className="h-4 w-4" />
+              <WhatsAppIcon className="h-5 w-5 text-emerald-700" />
+              {hero.whatsappCta}
             </a>
           </div>
 
-          <ul className="mt-9 flex flex-wrap gap-x-5 gap-y-2.5">
+          <a
+            href="#video"
+            className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 underline-offset-4 hover:underline"
+          >
+            {hero.secondaryCta}
+            <ArrowRightIcon className="h-4 w-4 rotate-90" />
+          </a>
+
+          <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2.5">
             {hero.chips.map((chip) => (
               <li
                 key={chip}

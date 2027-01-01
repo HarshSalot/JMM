@@ -16,7 +16,7 @@ export default function PrivacyPage() {
   return (
     <LegalShell title="Privacy" lastUpdated="January 2027">
       <p>
-        Jain Match is a personal matchmaking service, not a public
+        Jain Match is a private matchmaking service, not a public
         directory. This page explains, in plain language, how we
         handle the information you share with us. It is a starting
         point and should be reviewed before launch.
@@ -32,13 +32,14 @@ export default function PrivacyPage() {
             WhatsApp number and email address.
           </li>
           <li>
-            Biodata and partner preferences you share during the
-            matchmaking process, including photos where you choose to
-            provide them.
+            Profile details and partner preferences you share during
+            registration and the matchmaking process, including
+            photos where you choose to provide them.
           </li>
           <li>
-            Notes from our conversations with you so your
-            matchmaker can follow up thoughtfully.
+            Notes from our conversations with you so our team can
+            follow up on your registration and support you through
+            your search.
           </li>
         </ul>
       </section>
@@ -48,10 +49,11 @@ export default function PrivacyPage() {
           How we use it
         </h2>
         <p className="mt-2">
-          We use your information only to understand what you are
-          looking for, handpick suitable introductions, and stay in
-          touch with you about your matchmaking journey. We do not
-          sell your information or use it for unrelated marketing.
+          We use your information to review your registration, find
+          suitable matches through our matching system, share
+          introductions when both sides accept, and stay in touch
+          with you about your matchmaking journey. We do not sell
+          your information or use it for unrelated marketing.
         </p>
       </section>
 
@@ -61,9 +63,10 @@ export default function PrivacyPage() {
         </h2>
         <p className="mt-2">
           Nothing about you is shown publicly on this website.
-          Biodata is shared privately with a prospective match and
-          their family only when there is interest on both sides, and
-          contact details are exchanged only after a mutual yes.
+          Profile details are shared privately with a prospective
+          match and their family only when there is interest on both
+          sides, and contact details are exchanged only after a
+          mutual yes.
         </p>
       </section>
 

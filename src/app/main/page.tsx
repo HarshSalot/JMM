@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Audience } from "@/components/site/audience";
 import { Contact } from "@/components/site/contact";
+import { Disclaimer } from "@/components/site/disclaimer";
 import { Faq } from "@/components/site/faq";
 import { Hero } from "@/components/site/hero";
 import { HowItWorks } from "@/components/site/how-it-works";
@@ -13,9 +14,11 @@ import { Values } from "@/components/site/values";
 import { VideoSection } from "@/components/site/video-section";
 import { siteConfig } from "@/content/site-config";
 
+const pageTitle = "Jain Match — Jain matchmaking on WhatsApp & online";
+
 export const metadata: Metadata = {
   title: {
-    absolute: "Jain Match — Personal Jain matchmaking",
+    absolute: pageTitle,
   },
   description: siteConfig.description,
   alternates: {
@@ -24,13 +27,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: siteConfig.brand,
-    title: "Jain Match — Personal Jain matchmaking",
+    title: pageTitle,
     description: siteConfig.description,
     url: "/main",
   },
   twitter: {
     card: "summary",
-    title: "Jain Match — Personal Jain matchmaking",
+    title: pageTitle,
     description: siteConfig.description,
   },
 };
@@ -49,6 +52,7 @@ export default function MainPage() {
         <Testimonials />
         <Faq />
         <Contact />
+        <Disclaimer />
       </main>
 
       <SiteFooter />

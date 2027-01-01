@@ -42,7 +42,7 @@ export function LegalShell({
         </div>
 
         <p className="mt-8 text-xs text-slate-500">
-          Jain Match · Personal Jain matchmaking
+          Jain Match · Jain matchmaking on WhatsApp &amp; online
         </p>
       </main>
     </div>

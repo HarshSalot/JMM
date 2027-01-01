@@ -4,9 +4,9 @@ import { siteConfig } from "@/content/site-config";
 
 import {
   BadgeCheckIcon,
+  FlowerIcon,
   ShieldCheckIcon,
   SparklesIcon,
-  UsersIcon,
 } from "./icons";
 
 const VALUE_ICONS: Record<
@@ -14,8 +14,8 @@ const VALUE_ICONS: Record<
   ComponentType<SVGProps<SVGSVGElement>>
 > = {
   shield: ShieldCheckIcon,
+  flower: FlowerIcon,
   sparkles: SparklesIcon,
-  users: UsersIcon,
   badge: BadgeCheckIcon,
 };
 
@@ -31,12 +31,13 @@ export function Values() {
             Why Jain Match
           </p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-            Matchmaking that feels personal, private and rooted in
+            Matchmaking that is private, thoughtful and rooted in
             your values.
           </h2>
           <p className="mt-4 text-base leading-7 text-slate-600">
-            We are not a listing site. We are a small, hands-on team
-            that gets to know every family we work with.
+            We are not a listing site. Our matching system and our
+            team work quietly behind the scenes so you can focus on
+            getting to know the right person.
           </p>
         </div>
 

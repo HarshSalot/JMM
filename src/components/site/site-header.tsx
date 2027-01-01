@@ -6,7 +6,12 @@ import { useState } from "react";
 import { contactLinks, siteConfig } from "@/content/site-config";
 
 import { Wordmark } from "./brand-mark";
-import { ArrowRightIcon, CloseIcon, MenuIcon, WhatsAppIcon } from "./icons";
+import {
+  ArrowRightIcon,
+  CloseIcon,
+  MenuIcon,
+  WhatsAppIcon,
+} from "./icons";
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -38,14 +43,22 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link
+            href="/main/register"
+            className="hidden items-center gap-2 rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800 sm:inline-flex"
+          >
+            Register
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
+
           <a
             href={contactLinks.whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden items-center gap-2 rounded-full bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-800 sm:inline-flex"
+            aria-label="Chat with Jain Match on WhatsApp"
+            className="hidden h-10 w-10 place-items-center rounded-full border border-emerald-200 text-emerald-700 transition-colors hover:bg-emerald-50 sm:grid"
           >
-            <WhatsAppIcon className="h-4 w-4" />
-            Talk to a matchmaker
+            <WhatsAppIcon className="h-5 w-5" />
           </a>
 
           <button
@@ -86,16 +99,27 @@ export function SiteHeader() {
               </a>
             ))}
 
-            <a
-              href={contactLinks.whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setOpen(false)}
-              className="mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800"
-            >
-              <WhatsAppIcon className="h-4 w-4" />
-              Talk to a matchmaker
-            </a>
+            <div className="mt-4 flex flex-col gap-2.5">
+              <Link
+                href="/main/register"
+                onClick={() => setOpen(false)}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800"
+              >
+                Register on website
+                <ArrowRightIcon className="h-4 w-4" />
+              </Link>
+
+              <a
+                href={contactLinks.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-emerald-200 bg-white px-5 py-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50"
+              >
+                <WhatsAppIcon className="h-4 w-4" />
+                Register on WhatsApp
+              </a>
+            </div>
           </nav>
         </div>
       )}

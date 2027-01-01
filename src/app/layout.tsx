@@ -21,7 +21,7 @@ const siteUrl = getSiteUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Jain Match — Personal Jain matchmaking",
+    default: "Jain Match — Jain matchmaking on WhatsApp & online",
     template: "%s · Jain Match",
   },
   description: siteConfig.description,
@@ -37,13 +37,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: siteConfig.brand,
-    title: "Jain Match — Personal Jain matchmaking",
+    title: "Jain Match — Jain matchmaking on WhatsApp & online",
     description: siteConfig.description,
     url: "/main",
   },
   twitter: {
     card: "summary",
-    title: "Jain Match — Personal Jain matchmaking",
+    title: "Jain Match — Jain matchmaking on WhatsApp & online",
     description: siteConfig.description,
   },
   robots: {
