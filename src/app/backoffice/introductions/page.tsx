@@ -7,11 +7,12 @@ import {
   EmptyState,
   StatusBadge,
   formatDateTime,
+  iconButtonClass,
   inputClass,
-  primaryButtonClass,
   secondaryButtonClass,
   selectClass,
 } from "@/components/backoffice/ui";
+import { SearchIcon } from "@/components/site/icons";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 import { retryConsent, retryContactShare } from "./actions";
@@ -209,58 +210,64 @@ export default async function IntroductionsPage({
       <Card>
         <form
           method="get"
-          className="flex flex-col gap-3 lg:flex-row lg:items-end"
+          className="flex flex-col gap-4 lg:flex-row lg:items-start"
         >
-          <label className="block min-w-0 flex-1">
-            <span className="text-sm font-medium text-slate-700">
-              Search person
-            </span>
+          <div className="order-2 min-w-0 flex-1 lg:order-1">
+            <label className="block sm:max-w-sm">
+              <span className="text-sm font-medium text-slate-700">
+                Status
+              </span>
 
-            <input
-              type="search"
-              name="q"
-              defaultValue={q}
-              placeholder="Name or profile code of either person"
-              className={`mt-1.5 ${inputClass}`}
-            />
-          </label>
-
-          <label className="block lg:w-56">
-            <span className="text-sm font-medium text-slate-700">
-              Status
-            </span>
-
-            <select
-              name="status"
-              defaultValue={statusFilter}
-              className={`mt-1.5 ${selectClass}`}
-            >
-              <option value="">All statuses</option>
-
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              className={`${primaryButtonClass} shrink-0`}
-            >
-              Apply filters
-            </button>
-
-            {hasFilters && (
-              <Link
-                href="/backoffice/introductions"
-                className={`${secondaryButtonClass} shrink-0`}
+              <select
+                name="status"
+                defaultValue={statusFilter}
+                className={`mt-1.5 ${selectClass}`}
               >
-                Clear
-              </Link>
-            )}
+                <option value="">All statuses</option>
+
+                {STATUS_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="order-1 flex w-full flex-col gap-2 lg:order-2 lg:w-64 lg:shrink-0">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">
+                Search person
+              </span>
+
+              <input
+                type="search"
+                name="q"
+                defaultValue={q}
+                placeholder="Name or profile code"
+                className={`mt-1.5 ${inputClass}`}
+              />
+            </label>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                aria-label="Apply filters"
+                title="Apply filters"
+                className={iconButtonClass}
+              >
+                <SearchIcon className="h-5 w-5" />
+              </button>
+
+              {hasFilters && (
+                <Link
+                  href="/backoffice/introductions"
+                  className={`${secondaryButtonClass} h-11`}
+                >
+                  Clear
+                </Link>
+              )}
+            </div>
           </div>
         </form>
       </Card>

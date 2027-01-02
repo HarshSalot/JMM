@@ -6,16 +6,17 @@ import {
   Card,
   EmptyState,
   StatCard,
-  StatusBadge,
+  iconButtonClass,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
   selectClass,
 } from "@/components/backoffice/ui";
+import { SearchIcon } from "@/components/site/icons";
 import { calculateAge } from "@/lib/matching";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-import { setProfileActive } from "./actions";
+import { ProfileStatusSelect } from "./status-select";
 
 export const dynamic = "force-dynamic";
 
@@ -162,21 +163,12 @@ export default async function ProfilesPage({
       title="Manage Profiles"
       description="Add, review, edit and activate or deactivate matchmaking profiles."
       actions={
-        <>
-          <Link
-            href="/backoffice/matches"
-            className={secondaryButtonClass}
-          >
-            Find Matches
-          </Link>
-
-          <Link
-            href="/backoffice/profiles/new"
-            className={primaryButtonClass}
-          >
-            Add profile
-          </Link>
-        </>
+        <Link
+          href="/backoffice/profiles/new"
+          className={primaryButtonClass}
+        >
+          Add profile
+        </Link>
       }
     >
       {params.message && (
@@ -208,42 +200,11 @@ export default async function ProfilesPage({
       </section>
 
       <Card>
-        <form method="get" className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <label className="block min-w-0 flex-1">
-              <span className="text-sm font-medium text-slate-700">
-                Search
-              </span>
-
-              <input
-                type="search"
-                name="q"
-                defaultValue={q}
-                placeholder="Name or profile code"
-                className={`mt-1.5 ${inputClass}`}
-              />
-            </label>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="submit"
-                className={`${primaryButtonClass} shrink-0`}
-              >
-                Apply filters
-              </button>
-
-              {hasFilters && (
-                <Link
-                  href="/backoffice/profiles"
-                  className={`${secondaryButtonClass} shrink-0`}
-                >
-                  Clear
-                </Link>
-              )}
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <form
+          method="get"
+          className="flex flex-col gap-4 lg:flex-row lg:items-start"
+        >
+          <div className="order-2 grid min-w-0 flex-1 gap-3 sm:grid-cols-2 lg:order-1 xl:grid-cols-3">
             <FilterSelect
               label="City"
               name="city"
@@ -294,6 +255,42 @@ export default async function ProfilesPage({
               }}
               allLabel="All statuses"
             />
+          </div>
+
+          <div className="order-1 flex w-full flex-col gap-2 lg:order-2 lg:w-64 lg:shrink-0">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">
+                Search
+              </span>
+
+              <input
+                type="search"
+                name="q"
+                defaultValue={q}
+                placeholder="Name or profile code"
+                className={`mt-1.5 ${inputClass}`}
+              />
+            </label>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                aria-label="Apply filters"
+                title="Apply filters"
+                className={iconButtonClass}
+              >
+                <SearchIcon className="h-5 w-5" />
+              </button>
+
+              {hasFilters && (
+                <Link
+                  href="/backoffice/profiles"
+                  className={`${secondaryButtonClass} h-11`}
+                >
+                  Clear
+                </Link>
+              )}
+            </div>
           </div>
         </form>
       </Card>
@@ -371,11 +368,12 @@ export default async function ProfilesPage({
                       {profile.city}, {profile.country}
                     </Cell>
                     <Cell>
-                      <StatusBadge
-                        tone={profile.active ? "emerald" : "slate"}
-                      >
-                        {profile.active ? "Active" : "Inactive"}
-                      </StatusBadge>
+                      <ProfileStatusSelect
+                        profileId={profile.id}
+                        profileName={profile.full_name}
+                        active={profile.active}
+                        returnTo={currentListHref}
+                      />
                     </Cell>
                     <Cell>
                       <div className="flex items-center gap-3">
@@ -392,44 +390,6 @@ export default async function ProfilesPage({
                         >
                           Biodata
                         </Link>
-
-                        <form
-                          action={setProfileActive}
-                          className="inline-flex"
-                        >
-                          <input
-                            type="hidden"
-                            name="id"
-                            value={profile.id}
-                          />
-
-                          <input
-                            type="hidden"
-                            name="active"
-                            value={
-                              profile.active ? "false" : "true"
-                            }
-                          />
-
-                          <input
-                            type="hidden"
-                            name="returnTo"
-                            value={currentListHref}
-                          />
-
-                          <button
-                            type="submit"
-                            className={
-                              profile.active
-                                ? "rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
-                                : "rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
-                            }
-                          >
-                            {profile.active
-                              ? "Deactivate"
-                              : "Activate"}
-                          </button>
-                        </form>
                       </div>
                     </Cell>
                   </tr>

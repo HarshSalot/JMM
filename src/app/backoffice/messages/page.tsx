@@ -7,11 +7,12 @@ import {
   EmptyState,
   StatusBadge,
   formatDateTime,
+  iconButtonClass,
   inputClass,
-  primaryButtonClass,
   secondaryButtonClass,
   selectClass,
 } from "@/components/backoffice/ui";
+import { SearchIcon } from "@/components/site/icons";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -176,84 +177,90 @@ export default async function MessagesPage({
       <Card>
         <form
           method="get"
-          className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end"
+          className="flex flex-col gap-4 lg:flex-row lg:items-start"
         >
-          <label className="block min-w-0 flex-1 lg:min-w-[16rem]">
-            <span className="text-sm font-medium text-slate-700">
-              Search
-            </span>
+          <div className="order-2 grid min-w-0 flex-1 gap-3 sm:grid-cols-3 lg:order-1">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">
+                Status
+              </span>
 
-            <input
-              type="search"
-              name="q"
-              defaultValue={q}
-              placeholder="Recipient or candidate name / profile code"
-              className={`mt-1.5 ${inputClass}`}
-            />
-          </label>
-
-          <label className="block lg:w-44">
-            <span className="text-sm font-medium text-slate-700">
-              Status
-            </span>
-
-            <select
-              name="status"
-              defaultValue={statusFilter}
-              className={`mt-1.5 ${selectClass}`}
-            >
-              <option value="">All statuses</option>
-
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="block lg:w-44">
-            <span className="text-sm font-medium text-slate-700">
-              From
-            </span>
-
-            <input
-              type="date"
-              name="from"
-              defaultValue={fromDate}
-              className={`mt-1.5 ${inputClass}`}
-            />
-          </label>
-
-          <label className="block lg:w-44">
-            <span className="text-sm font-medium text-slate-700">
-              To
-            </span>
-
-            <input
-              type="date"
-              name="to"
-              defaultValue={toDate}
-              className={`mt-1.5 ${inputClass}`}
-            />
-          </label>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              className={`${primaryButtonClass} shrink-0`}
-            >
-              Apply filters
-            </button>
-
-            {hasFilters && (
-              <Link
-                href="/backoffice/messages"
-                className={`${secondaryButtonClass} shrink-0`}
+              <select
+                name="status"
+                defaultValue={statusFilter}
+                className={`mt-1.5 ${selectClass}`}
               >
-                Clear
-              </Link>
-            )}
+                <option value="">All statuses</option>
+
+                {STATUS_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">
+                From
+              </span>
+
+              <input
+                type="date"
+                name="from"
+                defaultValue={fromDate}
+                className={`mt-1.5 ${inputClass}`}
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">
+                To
+              </span>
+
+              <input
+                type="date"
+                name="to"
+                defaultValue={toDate}
+                className={`mt-1.5 ${inputClass}`}
+              />
+            </label>
+          </div>
+
+          <div className="order-1 flex w-full flex-col gap-2 lg:order-2 lg:w-64 lg:shrink-0">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">
+                Search
+              </span>
+
+              <input
+                type="search"
+                name="q"
+                defaultValue={q}
+                placeholder="Name or profile code"
+                className={`mt-1.5 ${inputClass}`}
+              />
+            </label>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                aria-label="Apply filters"
+                title="Apply filters"
+                className={iconButtonClass}
+              >
+                <SearchIcon className="h-5 w-5" />
+              </button>
+
+              {hasFilters && (
+                <Link
+                  href="/backoffice/messages"
+                  className={`${secondaryButtonClass} h-11`}
+                >
+                  Clear
+                </Link>
+              )}
+            </div>
           </div>
         </form>
       </Card>
